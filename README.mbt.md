@@ -4,7 +4,7 @@
 
 面向地图编辑与区域归属查询的纯 MoonBit 库。重点是可靠的拓扑判定、真正可修改的 R-tree，以及可复核的边界诊断。Apache-2.0，仅使用 `moonbitlang/core`；运行时无需 Python、C 几何库、FFI 或网络服务。
 
-当前源码版本 **0.2.1**，模块为 `ZYK-ai-nb/moon-geo`。本补丁补齐 workflow 的 `component` 分量编号及错误 `message`，原 `error` 字段保留。验收入口与发布进度见 [验收说明](docs/验收说明.md)；历史版本见 [0.2.0 发布记录](docs/release-0.2.0.md)。以下示例可以直接从源码运行。
+当前源码及已发布版本 **0.2.1**，模块为 `ZYK-ai-nb/moon-geo`。本补丁补齐 workflow 的 `component` 分量编号及错误 `message`，原 `error` 字段保留。验收入口见 [验收说明](docs/验收说明.md)，下载验证见 [0.2.1 发布记录](docs/release-0.2.1.md)；旧版见 [0.2.0 发布记录](docs/release-0.2.0.md)。以下示例可以直接从源码运行。
 
 ## 本地运行
 
