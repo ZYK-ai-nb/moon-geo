@@ -5,6 +5,7 @@ test "request duplicate keys cannot silently replace regions" {
   )
   guard result is Object(fields) else { fail("expected object") }
   assert_eq(fields.get("ok"), Some(Json(false)))
+  assert_eq(fields.get("message"), Some(Json("duplicate JSON object key")))
 }
 
 ///|
@@ -23,9 +24,76 @@ test "bad operations preserve version and allow subsequent query" {
     guard items[i] is Object(operation) else { fail("operation") }
     assert_eq(operation.get("ok"), Some(Json(false)))
     assert_eq(operation.get("revision"), Some(Json(0)))
+    let messages = [
+      "unknown operation", "expected integer", "include_boundary must be boolean",
+    ]
+    assert_eq(operation.get("message"), Some(Json(messages[i])))
   }
   guard items[3] is Object(last) else { fail("query") }
   assert_eq(last.get("ok"), Some(Json(true)))
   let empty : Array[Int32] = []
   assert_eq(last.get("hits"), Some(Json(empty)))
+}
+
+///|
+test "workflow distinguishes identical boundary edges in separate components" {
+  let request =
+    #| {"regions":{"type":"FeatureCollection","features":[{"type":"Feature","id":9,"properties":null,
+    #| "geometry":{"type":"MultiPolygon","coordinates":[[[[0,0],[1,0],[1,1],[0,1],[0,0]]],[[[3,0],[4,0],[4,1],[3,1],[3,0]]]]}}]},
+    #| "operations":[{"op":"query","point":[0,0.5]},{"op":"query","point":[3,0.5]},
+    #| {"op":"query","point":[2,0.5]},{"op":"query","point":[3,0.5],"include_boundary":false}]}
+  guard @json.parse(@workflow.run(request)) is Object(fields) else {
+    fail("report")
+  }
+  guard fields.get("results") is Some(Array(items)) else { fail("results") }
+  for i in 0..<4 {
+    guard items[i] is Object(result) else { fail("query") }
+    guard result.get("decisions") is Some(Array(decisions)) else {
+      fail("decisions")
+    }
+    guard decisions[0] is Object(decision) else { fail("decision") }
+    if i == 2 {
+      assert_eq(decision.get("component"), Some(Json::null()))
+      assert_eq(decision.get("boundary"), Some(Json::null()))
+      assert_eq(decision.get("location"), Some(Json("Outside")))
+    } else {
+      assert_eq(
+        decision.get("component"),
+        Some(Json(if i == 0 { 0 } else { 1 })),
+      )
+      assert_eq(decision.get("location"), Some(Json("OnBoundary")))
+      guard decision.get("boundary") is Some(Object(boundary)) else {
+        fail("boundary")
+      }
+      assert_eq(boundary.get("ring"), Some(Json(0)))
+      assert_eq(boundary.get("edge"), Some(Json(3)))
+    }
+    if i == 0 || i == 1 {
+      assert_eq(result.get("hits"), Some(Json([9])))
+    } else {
+      let empty : Array[Int32] = []
+      assert_eq(result.get("hits"), Some(Json(empty)))
+    }
+  }
+}
+
+///|
+test "workflow preserves useful input error messages" {
+  let request =
+    #| {"regions":{"type":"FeatureCollection","features":[]},"operations":[
+    #| {"op":"insert","regions":{"type":"FeatureCollection","features":[{"type":"Feature","id":1,"properties":null,"geometry":{"type":"Point","coordinates":[0,0]}}]}},
+    #| {"op":"query","point":[190,0]}]}
+  guard @json.parse(@workflow.run(request)) is Object(fields) else {
+    fail("report")
+  }
+  guard fields.get("results") is Some(Array(items)) else { fail("results") }
+  let messages = [
+    "only Polygon and MultiPolygon are supported", "point outside longitude/latitude bounds",
+  ]
+  for i in 0..<2 {
+    guard items[i] is Object(result) else { fail("result") }
+    assert_eq(result.get("ok"), Some(Json(false)))
+    assert_eq(result.get("revision"), Some(Json(0)))
+    assert_eq(result.get("message"), Some(Json(messages[i])))
+  }
 }

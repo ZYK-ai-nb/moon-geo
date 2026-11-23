@@ -7,6 +7,7 @@ try {
     New-Item -ItemType Directory -Path $logDir -Force | Out-Null
     $checks = @(
         @{ Name='version'; Program='moon'; Arguments=@('version','--all') },
+        @{ Name='identity'; Program='python'; Arguments=@('scripts/check_identity.py') },
         @{ Name='oracle'; Program='python'; Arguments=@('scripts/generate_oracle.py','--check') },
         @{ Name='check-all'; Program='moon'; Arguments=@('check','--target','all','--deny-warn') },
         @{ Name='format'; Program='moon'; Arguments=@('fmt','--check') },
@@ -19,9 +20,11 @@ try {
     if ($IncludeNative) {
         $checks += @{ Name='test-native'; Program='moon'; Arguments=@('test','--target','native','--deny-warn') }
     }
-    foreach ($example in @('cmd/main','examples/predicates','examples/regions','examples/dynamic_index')) {
+    foreach ($example in @('cmd/main','examples/predicates','examples/regions','examples/dynamic_index','examples/service_area')) {
         $checks += @{ Name=('run-' + $example.Replace('/','-')); Program='moon'; Arguments=@('run',$example,'--target','js') }
     }
+    $checks += @{ Name='consumer'; Program='python'; Arguments=@('scripts/check_consumer.py') }
+    $checks += @{ Name='workflow-contract'; Program='python'; Arguments=@('scripts/check_workflow_contract.py') }
     $results = @()
     foreach ($check in $checks) {
         $program = $check.Program

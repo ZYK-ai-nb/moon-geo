@@ -19,6 +19,8 @@ jobs:
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Record toolchain
         run: moon version --all
+      - name: Verify project ownership
+        run: python scripts/check_identity.py
       - name: Verify independent oracle fixtures
         run: python scripts/generate_oracle.py --check
       - name: Verify GEOS comparison fixtures (development dependency)
@@ -27,6 +29,7 @@ jobs:
           python scripts/generate_geos_oracle.py --check
           python scripts/check_geojson_workflow.py
           python scripts/check_grid_workflow.py
+          python scripts/check_workflow_contract.py
       - name: Fixed-version package comparison
         run: python scripts/compare_packages.py
       - name: Check and build all backends
@@ -47,3 +50,5 @@ jobs:
           moon run examples/regions --target js
           moon run examples/dynamic_index --target js
           moon run examples/service_area --target js
+      - name: README examples as an independent consumer
+        run: python scripts/check_consumer.py

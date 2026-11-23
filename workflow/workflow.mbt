@@ -49,6 +49,25 @@ fn revision(index : @geo.RegionIndex) -> Json {
 }
 
 ///|
+fn error_message(error : Error) -> String {
+  match error {
+    InvalidRequest(message) => message
+    @gj.InvalidGeoJson(message) => message
+    @geo.InvalidRing(message) | @geo.InvalidPolygon(message) => message
+    @geo.DuplicateId(id) => "duplicate feature id: \{id}"
+    @geo.InvalidCapacity => "invalid index capacity"
+    @geo.InvalidCoordinate => "invalid coordinates"
+    @json.DuplicateKey(_, _) => "duplicate JSON object key"
+    @json.DepthLimitExceeded => "JSON nesting limit exceeded"
+    @json.InvalidChar(_, _)
+    | @json.InvalidEof
+    | @json.InvalidNumber(_, _)
+    | @json.InvalidIdentEscape(_) => "invalid JSON"
+    _ => error.to_string()
+  }
+}
+
+///|
 fn query(index : @geo.RegionIndex, operation : Json) -> Json raise {
   let point = coordinate(field(operation, "point"))
   let boundary = match operation {
@@ -72,9 +91,17 @@ fn query(index : @geo.RegionIndex, operation : Json) -> Json raise {
       None => Json::null()
       Some(w) => ({ "ring": Json(w.ring), "edge": Json(w.edge) } : Json)
     }
+    let component = match d.component {
+      Some(index) => Json(index)
+      None => Json::null()
+    }
     (
-      { "id": Json(d.id), "location": Json(location), "boundary": witness } :
-      Json)
+      {
+        "id": Json(d.id),
+        "location": Json(location),
+        "component": component,
+        "boundary": witness,
+      } : Json)
   })
   {
     "ok": Json(true),
@@ -143,6 +170,7 @@ pub fn run(input : String) -> String {
             {
               "ok": Json(false),
               "error": Json(error.to_string()),
+              "message": Json(error_message(error)),
               "revision": revision(index),
             } : Json)
       }
@@ -157,6 +185,11 @@ pub fn run(input : String) -> String {
       } : Json).stringify()
   } catch {
     error =>
-      ({ "ok": Json(false), "error": Json(error.to_string()) } : Json).stringify()
+      (
+        {
+          "ok": Json(false),
+          "error": Json(error.to_string()),
+          "message": Json(error_message(error)),
+        } : Json).stringify()
   }
 }

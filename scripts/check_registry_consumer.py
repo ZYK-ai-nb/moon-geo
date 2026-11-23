@@ -75,6 +75,12 @@ test "published GeoJSON and workflow exports" {{
         assert report["ok"] and report["invariant_errors"] == []
         assert [r["hits"] for r in report["results"] if "hits" in r] == [[102], [101,102], [101], [101,102]]
         print("Downloaded package's file workflow verified.")
+        if tuple(map(int, args.version.split("."))) >= (0, 2, 1):
+            command = ["python", str(released / "scripts/check_workflow_contract.py")]
+            result = subprocess.run(command, cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            (logs / "workflow-contract.log").write_text(result.stdout, encoding="utf-8")
+            assert result.returncode == 0, result.stdout
+            print("Downloaded package's mixed-operation and error contracts verified.")
     print(f"Consumer workspace: {consumer}")
 
 

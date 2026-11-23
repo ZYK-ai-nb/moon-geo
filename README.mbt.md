@@ -4,7 +4,7 @@
 
 面向地图编辑与区域归属查询的纯 MoonBit 库。重点是可靠的拓扑判定、真正可修改的 R-tree，以及可复核的边界诊断。Apache-2.0，仅使用 `moonbitlang/core`；运行时无需 Python、C 几何库、FFI 或网络服务。
 
-当前源码版本 **0.2.0**，模块为 `ZYK-ai-nb/moon-geo`。历史 0.1.0 归档内的旧申报草稿误写为十一月赛，后续版本已修正。历史发布状态与验证证据见 [0.1.1 发布记录](docs/release-0.1.1.md)。以下示例可以直接从源码运行。
+当前源码版本 **0.2.1**，模块为 `ZYK-ai-nb/moon-geo`。本补丁补齐 workflow 的 `component` 分量编号及错误 `message`，原 `error` 字段保留。验收入口与发布进度见 [验收说明](docs/验收说明.md)；历史版本见 [0.2.0 发布记录](docs/release-0.2.0.md)。以下示例可以直接从源码运行。
 
 ## 本地运行
 
@@ -24,10 +24,10 @@ Windows 可用 `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` 复�
 安装命令：
 
 ```sh
-moon add ZYK-ai-nb/moon-geo@0.2.0
+moon add ZYK-ai-nb/moon-geo@0.2.1
 ```
 
-在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。新增子包为 `ZYK-ai-nb/moon-geo/geojson` 和 `ZYK-ai-nb/moon-geo/workflow`。可用 `python scripts/check_registry_consumer.py --version 0.2.0` 验证注册表消费者。
+在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。新增子包为 `ZYK-ai-nb/moon-geo/geojson` 和 `ZYK-ai-nb/moon-geo/workflow`。可用 `python scripts/check_registry_consumer.py --version 0.2.1` 验证注册表消费者。
 
 下面三个片段均为测试块；复制到只有测试的包时，导入应放在 `import { "ZYK-ai-nb/moon-geo" @geo } for "test"` 中，避免普通源码包出现未使用导入。可运行 `python scripts/check_consumer.py`，在本地独立工作区编译并执行三个原始文档片段，不需要发布或登录。
 
@@ -110,7 +110,7 @@ moon run examples/dynamic_index --target js
 
 ## 精度与适用边界
 
-- 坐标为同一平面、同一单位的 Double；绝对值不超过 `1.0e100`，NaN/Infinity 被拒绝。经纬度需要调用者先投影，面积不是球面面积、距离不是米制地理距离。
+- 核心坐标为同一平面、同一单位的 Double；绝对值不超过 `1.0e100`，NaN/Infinity 被拒绝。需要米制测量时，调用者应先选择合适投影。GeoJSON 子包直接使用局部二维经纬坐标的直线段作平面拓扑判断，不内置投影、球面面积或米制地理距离。
 - **方向与拓扑判定**针对已输入的二进制坐标求可靠符号；测量误差、GPS 定位误差不在该保证内。
 - **面积、质心、距离**是浮点近似测量，不保证精确。极小面积可能下溢，质心不可计算时返回 `None`，不会伪造一个质心。
 - Polygon 要求简单外环和严格位于内部的互不相交孔洞；非法环被拒绝。普通自交环只可交给 `signed_area` 求代数面积，不能作为有效区域入索引。

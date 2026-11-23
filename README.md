@@ -2,6 +2,8 @@
 
 纯 MoonBit 的鲁棒二维空间查询库：精确方向判定、动态 R-tree、带边界诊断的区域查询。
 
+验收复现入口见 [验收说明](docs/验收说明.md)。2026-11-23 按用户提供通知确认十一月报名初审已通过；当前维护源码为 `0.2.1`，修复多分量边界诊断与错误原因丢失问题。初审通过与最终验收为不同阶段。
+
 ## 十一月新增
 
 在十月 `0.1.1` 基础上，`0.2.0` 新增受限 GeoJSON 导入与文件查询工作流。当前版本需要 MoonBit 0.10.21 或更新版本。实施方案、复现命令与限制见 [实施方案](docs/十一月本地实施方案.md)，采用取舍见 [同任务实测](docs/package-comparison.md)。
@@ -45,4 +47,4 @@ revision=4 distant region: hits=[102]; no fixed world extent
 
 模块账号：`ZYK-ai-nb/moon-geo`。代码仓库：[ZYK-ai-nb/moon-geo](https://github.com/ZYK-ai-nb/moon-geo)。
 
-当前版本已发布至 Mooncakes，下载验证与持续集成结果见 [0.2.0 发布记录](docs/release-0.2.0.md)。历史版本见 [0.1.1](docs/release-0.1.1.md) 和 [0.1.0](docs/release-0.1.0.md)。
+本次维护、发布与下载验证进度见 [五轮维护记录](docs/validation/2026-11-23.md)。历史版本见 [0.2.0](docs/release-0.2.0.md)、[0.1.1](docs/release-0.1.1.md) 和 [0.1.0](docs/release-0.1.0.md)。
