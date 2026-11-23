@@ -1,9 +1,13 @@
 """Verify this project's module, remote and actual commit ownership offline."""
 from pathlib import Path
+import argparse
 import re
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--for-write", action="store_true", help="also require the active Git author before committing or pushing")
+args = parser.parse_args()
 text = (root / "moon.mod").read_text(encoding="utf-8")
 match = re.search(r'^name\s*=\s*"([^"]+)"', text, re.M)
 if not match or match.group(1).startswith("OWNER/"):
@@ -32,7 +36,7 @@ if (root / ".git").exists():
     if remote.returncode or normalized != repository:
         raise SystemExit("Unexpected origin; do not push this checkout.")
     name, email = git("config", "user.name"), git("config", "user.email")
-    if name.returncode == 0 or email.returncode == 0:
+    if args.for_write:
         if not expected_author(name.stdout.strip(), email.stdout.strip()):
             raise SystemExit("Unexpected configured Git author; do not commit.")
     result = git("log", "--format=%an%x09%ae")
