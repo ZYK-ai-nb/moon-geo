@@ -36,6 +36,9 @@ pub fn RegionIndex::insert(
   id : Int32,
   region : MultiPolygon,
 ) -> Unit raise GeoError {
+  if self.revision == 2147483647 {
+    raise RevisionExhausted
+  }
   guard region.bounds() is Some(bounds) else {
     raise InvalidPolygon("indexed region must not be empty")
   }
@@ -54,8 +57,10 @@ pub fn RegionIndex::insert_polygon(
 }
 
 ///|
+/// Returns false without modifying the index for a missing ID or an exhausted
+/// revision. Rebuild the index before writing past the Int32 maximum.
 pub fn RegionIndex::remove(self : RegionIndex, id : Int32) -> Bool {
-  if !self.tree.remove(id) {
+  if self.revision == 2147483647 || !self.tree.remove(id) {
     return false
   }
   self.regions.remove(id)
@@ -72,6 +77,9 @@ pub fn RegionIndex::replace(
 ) -> Bool raise GeoError {
   if !self.regions.contains(id) {
     return false
+  }
+  if self.revision == 2147483647 {
+    raise RevisionExhausted
   }
   guard region.bounds() is Some(bounds) else {
     raise InvalidPolygon("indexed region must not be empty")

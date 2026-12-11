@@ -38,6 +38,7 @@ pub suberror GeoError {
   InvalidPolygon(String)
   InvalidCapacity
   DuplicateId(Int32)
+  RevisionExhausted
 }
 pub fn GeoError::to_repr(Self) -> @debug.Repr
 

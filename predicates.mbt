@@ -49,7 +49,7 @@ fn dyadic(value : Double) -> (@bigint.BigInt, Int32) {
 }
 
 ///|
-fn exact_coordinates(points : Array[Point]) -> Array[@bigint.BigInt] {
+fn exact_coordinates(points : Array[Point]) -> (Array[@bigint.BigInt], Int32) {
   let values : Array[(@bigint.BigInt, Int32)] = []
   let mut exponent = 1024
   for p in points {
@@ -61,18 +61,19 @@ fn exact_coordinates(points : Array[Point]) -> Array[@bigint.BigInt] {
       }
     }
   }
-  values.map(fn(pair) {
+  let aligned = values.map(fn(pair) {
     if pair.0.is_zero() {
       pair.0
     } else {
       pair.0 << (pair.1 - exponent)
     }
   })
+  (aligned, exponent)
 }
 
 ///|
 fn exact_orientation(a : Point, b : Point, c : Point) -> Orientation {
-  let v = exact_coordinates([a, b, c])
+  let (v, _) = exact_coordinates([a, b, c])
   let det = (v[2] - v[0]) * (v[5] - v[1]) - (v[3] - v[1]) * (v[4] - v[0])
   sign_orientation(det.compare_int(0))
 }

@@ -20,6 +20,22 @@ fn field(value : Json, name : String) -> Json raise RequestError {
 }
 
 ///|
+// The workflow envelope has a closed schema. Never ignore a second target ID,
+// a misspelled boundary option, or a revision precondition on the wrong object.
+// GeoJSON foreign members and application properties are handled separately.
+fn only_fields(
+  value : Json,
+  allowed : Array[String],
+) -> Unit raise RequestError {
+  guard value is Object(fields) else { raise InvalidRequest("expected object") }
+  for name, _ in fields {
+    if !allowed.contains(name) {
+      raise InvalidRequest("unexpected field: " + name)
+    }
+  }
+}
+
+///|
 fn integer(value : Json) -> Int32 raise RequestError {
   match @jsonint.decode(value) {
     Ok(id) => id
@@ -58,6 +74,7 @@ fn error_message(error : Error) -> String {
       "revision conflict: expected \{expected}, current \{actual}"
     @geo.InvalidBatch(message) | @geo.ChangeRejected(_, message) => message
     @geo.InvalidCapacity => "invalid index capacity"
+    @geo.RevisionExhausted => "revision exhausted"
     @geo.InvalidCoordinate => "invalid coordinates"
     _ => error.to_string()
   }
@@ -65,6 +82,7 @@ fn error_message(error : Error) -> String {
 
 ///|
 fn query(index : @geo.RegionIndex, operation : Json) -> Json raise {
+  only_fields(operation, ["op", "point", "include_boundary"])
   let point = coordinate(field(operation, "point"))
   let boundary = match operation {
     Object(obj) =>
@@ -114,9 +132,11 @@ fn query(index : @geo.RegionIndex, operation : Json) -> Json raise {
 fn parse_change(operation : Json) -> @geo.RegionChange raise {
   let op = field(operation, "op")
   if op == Json("remove") {
+    only_fields(operation, ["op", "id"])
     return @geo.Remove(integer(field(operation, "id")))
   }
   if op == Json("insert") || op == Json("replace") {
+    only_fields(operation, ["op", "regions"])
     // The outer parser preserved every number's repr. stringify retains
     // these exact tokens for the standalone GeoJSON parser.
     let features = @gj.parse_feature_collection(
@@ -137,6 +157,7 @@ fn parse_change(operation : Json) -> @geo.RegionChange raise {
 
 ///|
 fn batch(index : @geo.RegionIndex, operation : Json) -> Json raise {
+  only_fields(operation, ["op", "expected_revision", "changes"])
   let expected = integer(field(operation, "expected_revision"))
   if expected != index.revision() {
     raise @geo.RevisionConflict(expected, index.revision())
@@ -211,6 +232,7 @@ pub fn run(input : String) -> String {
     ) catch {
       error => return parse_failure(error)
     }
+    only_fields(request, ["regions", "operations"])
     let index = @gj.build_index(field(request, "regions").stringify())
     guard field(request, "operations") is Array(operations) else {
       raise InvalidRequest("operations must be an array")

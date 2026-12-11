@@ -9,6 +9,7 @@ pub suberror GeoError {
   InvalidPolygon(String)
   InvalidCapacity
   DuplicateId(Int32)
+  RevisionExhausted
 }
 
 ///|
@@ -220,22 +221,68 @@ fn hypot(x : Double, y : Double) -> Double {
 }
 
 ///|
+// Resolve a nearly cancelled projection or determinant from the original
+// binary coordinates. Keep powers of two separate until the final division.
+fn distance_fallback(p : Point, a : Point, b : Point) -> Double {
+  let (v, exponent) = exact_coordinates([a, b, p])
+  let dx = v[2] - v[0]
+  let dy = v[3] - v[1]
+  let px = v[4] - v[0]
+  let py = v[5] - v[1]
+  let dot = px * dx + py * dy
+  if dot.compare_int(0) <= 0 {
+    return hypot(p.x - a.x, p.y - a.y)
+  }
+  if dot >= dx * dx + dy * dy {
+    return hypot(p.x - b.x, p.y - b.y)
+  }
+  let det = (dx * py - dy * px).abs()
+  if det.is_zero() {
+    return 0.0
+  }
+  let x = dx.abs()
+  let y = dy.abs()
+  let ds = (det.bit_length() - 54).max(0)
+  let ls = (x.bit_length().max(y.bit_length()) - 54).max(0)
+  let length = hypot((x >> ls).to_double(), (y >> ls).to_double())
+  @math.scalbn((det >> ds).to_double() / length, exponent + ds - ls)
+}
+
+///|
 pub fn point_segment_distance(p : Point, segment : Segment) -> Double {
-  let dx = segment.end.x - segment.start.x
-  let dy = segment.end.y - segment.start.y
-  let scale = dx.abs().max(dy.abs())
-  if scale == 0.0 {
-    return hypot(p.x - segment.start.x, p.y - segment.start.y)
+  let a = segment.start
+  let b = segment.end
+  let dx = b.x - a.x
+  let dy = b.y - a.y
+  if dx == 0.0 || dy == 0.0 {
+    // Includes zero-length segments. Clamping uses the actual endpoints.
+    let x = p.x.clamp(min=a.x.min(b.x), max=a.x.max(b.x))
+    let y = p.y.clamp(min=a.y.min(b.y), max=a.y.max(b.y))
+    return hypot(p.x - x, p.y - y)
   }
-  let ux = dx / scale
-  let uy = dy / scale
-  let vx = (p.x - segment.start.x) / scale
-  let vy = (p.y - segment.start.y) / scale
-  let t = ((vx * ux + vy * uy) / (ux * ux + uy * uy)).clamp(min=0.0, max=1.0)
-  if t.is_nan() {
-    return hypot(p.x - segment.start.x, p.y - segment.start.y)
+  let ax = p.x - a.x
+  let ay = p.y - a.y
+  let bx = p.x - b.x
+  let by = p.y - b.y
+  let start = ax * dx + ay * dy
+  let end = bx * dx + by * dy
+  let det = dx * ay - dy * ax
+  let bound = 1.0e-14
+  if start.abs() <= bound * ((ax * dx).abs() + (ay * dy).abs()) ||
+    end.abs() <= bound * ((bx * dx).abs() + (by * dy).abs()) ||
+    det.abs() <= bound * ((dx * ay).abs() + (dy * ax).abs()) ||
+    det.abs() < 1.0e-290 ||
+    start.abs() < 1.0e-290 ||
+    end.abs() < 1.0e-290 {
+    return distance_fallback(p, a, b)
   }
-  hypot(p.x - (segment.start.x + t * dx), p.y - (segment.start.y + t * dy))
+  if start < 0.0 {
+    return hypot(ax, ay)
+  }
+  if end > 0.0 {
+    return hypot(bx, by)
+  }
+  det.abs() / hypot(dx, dy)
 }
 
 ///|

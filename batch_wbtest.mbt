@@ -4,6 +4,47 @@ fn batch_box(x : Double) -> MultiPolygon raise GeoError {
 }
 
 ///|
+test "single edits and batches cannot wrap an exhausted revision" {
+  let index = RegionIndex::new()
+  let shape = batch_box(0.0)
+  index.revision = 2147483646
+  index.insert(7, shape)
+  let other = batch_box(5.0)
+  let saved = index.stats()
+  assert_false(index.remove(7))
+  assert_true(
+    try {
+      index.insert(8, other)
+      false
+    } catch {
+      _ => true
+    },
+  )
+  assert_true(
+    try {
+      ignore(index.replace(7, other))
+      false
+    } catch {
+      _ => true
+    },
+  )
+  assert_true(
+    try {
+      ignore(index.apply_batch([Remove(7)], expected_revision=2147483647))
+      false
+    } catch {
+      InvalidBatch(_) => true
+      _ => false
+    },
+  )
+  assert_eq(index.revision(), 2147483647)
+  assert_eq(index.query_point(tp(0.5, 0.5)).hits, [7])
+  assert_eq(index.query_point(tp(5.5, 0.5)).hits, [])
+  assert_eq(index.stats(), saved)
+  assert_eq(index.validate(), [])
+}
+
+///|
 test "batch moves a region and hands another ID to the original area atomically" {
   let index = RegionIndex::new()
   let a = batch_box(0.0)

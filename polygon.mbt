@@ -236,16 +236,27 @@ pub fn Polygon::area(self : Polygon) -> Double {
 ///|
 fn ring_centroid(ring : Array[Point]) -> Point? {
   let origin = ring[0]
+  // Normalize each axis separately. The original first moments can underflow
+  // even when area and centroid are both representable (e.g. a 1e-120 square).
+  let mut sx = 0.0
+  let mut sy = 0.0
+  for p in ring {
+    sx = sx.max((p.x - origin.x).abs())
+    sy = sy.max((p.y - origin.y).abs())
+  }
+  if sx == 0.0 || sy == 0.0 {
+    return None
+  }
   let mut twice_area = 0.0
   let mut x = 0.0
   let mut y = 0.0
   for i in 0..<ring.length() {
     let a = ring[i]
     let b = ring[(i + 1) % ring.length()]
-    let ax = a.x - origin.x
-    let ay = a.y - origin.y
-    let bx = b.x - origin.x
-    let by = b.y - origin.y
+    let ax = (a.x - origin.x) / sx
+    let ay = (a.y - origin.y) / sy
+    let bx = (b.x - origin.x) / sx
+    let by = (b.y - origin.y) / sy
     let cross = ax * by - ay * bx
     twice_area = twice_area + cross
     x = x + (ax + bx) * cross
@@ -255,8 +266,8 @@ fn ring_centroid(ring : Array[Point]) -> Point? {
     return None
   }
   Some({
-    x: origin.x + x / (3.0 * twice_area),
-    y: origin.y + y / (3.0 * twice_area),
+    x: origin.x + sx * (x / (3.0 * twice_area)),
+    y: origin.y + sy * (y / (3.0 * twice_area)),
   })
 }
 
