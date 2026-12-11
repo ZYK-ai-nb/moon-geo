@@ -55,6 +55,8 @@ def cli_case(directory: Path, name: str, request: dict | str, code: int,
     else:
         write_json(source, request)
     destination = directory / f"{name}-result.json"
+    if not stdout:
+        destination.unlink(missing_ok=True)  # A prior successful run is not evidence.
     command = ["node", str(ROOT / "scripts/query_geojson.mjs"), str(source)]
     if not stdout:
         command.append(str(destination))
@@ -62,6 +64,7 @@ def cli_case(directory: Path, name: str, request: dict | str, code: int,
                              encoding="utf-8", timeout=120)
     (directory / f"{name}-stderr.log").write_text(process.stderr, encoding="utf-8")
     assert process.returncode == code, (name, process.returncode, process.stderr)
+    assert process.stdout.strip() if stdout else destination.is_file(), (name, process.stderr)
     text = process.stdout if stdout else destination.read_text(encoding="utf-8")
     report = json.loads(text)
     if stdout:

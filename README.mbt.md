@@ -117,14 +117,18 @@ moon run examples/dynamic_index --target js
 test "replace a region identifier without losing the original on conflict" {
   let index = @geo.RegionIndex::new()
   let polygon = @geo.Polygon::new([
-    @geo.Point::new(0.0, 0.0), @geo.Point::new(2.0, 0.0),
-    @geo.Point::new(2.0, 2.0), @geo.Point::new(0.0, 2.0),
+    @geo.Point::new(0.0, 0.0),
+    @geo.Point::new(2.0, 0.0),
+    @geo.Point::new(2.0, 2.0),
+    @geo.Point::new(0.0, 2.0),
   ])
   let shape = @geo.MultiPolygon::from_polygon(polygon)
   let point = @geo.Point::new(1.0, 1.0)
   index.insert(7, shape)
   let failed = try {
-    ignore(index.apply_batch([@geo.Remove(7), @geo.Remove(99)], expected_revision=1))
+    ignore(
+      index.apply_batch([@geo.Remove(7), @geo.Remove(99)], expected_revision=1),
+    )
     false
   } catch {
     @geo.ChangeRejected(1, _) => true
@@ -133,7 +137,8 @@ test "replace a region identifier without losing the original on conflict" {
   assert_true(failed)
   assert_eq(index.query_point(point).hits, [7])
   let version = index.apply_batch(
-    [@geo.Remove(7), @geo.Insert(8, shape)], expected_revision=1,
+    [@geo.Remove(7), @geo.Insert(8, shape)],
+    expected_revision=1,
   )
   assert_eq(version, 2)
   assert_eq(index.query_point(point).hits, [8])

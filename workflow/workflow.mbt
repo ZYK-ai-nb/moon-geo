@@ -59,12 +59,6 @@ fn error_message(error : Error) -> String {
     @geo.InvalidBatch(message) | @geo.ChangeRejected(_, message) => message
     @geo.InvalidCapacity => "invalid index capacity"
     @geo.InvalidCoordinate => "invalid coordinates"
-    @json.DuplicateKey(_, _) => "duplicate JSON object key"
-    @json.DepthLimitExceeded => "JSON nesting limit exceeded"
-    @json.InvalidChar(_, _)
-    | @json.InvalidEof
-    | @json.InvalidNumber(_, _)
-    | @json.InvalidIdentEscape(_) => "invalid JSON"
     _ => error.to_string()
   }
 }
@@ -187,6 +181,25 @@ fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
 }
 
 ///|
+// RC2 is making ParseError abstract. Use its public ToJson representation
+// for diagnostics only. Unknown tags still fail closed as malformed JSON.
+fn parse_failure(error : @json.ParseError) -> String {
+  let message = match Json(error) {
+    Array([String("DuplicateKey"), ..]) => "duplicate JSON object key"
+    Array([String("DepthLimitExceeded"), ..]) | String("DepthLimitExceeded") =>
+      "JSON nesting limit exceeded"
+    _ => "invalid JSON"
+  }
+  let cause : Error = error
+  (
+    {
+      "ok": Json(false),
+      "error": Json(cause.to_string()),
+      "message": Json(message),
+    } : Json).stringify()
+}
+
+///|
 /// Processes a local request. Errors in an operation leave that operation unchanged
 /// and are returned in order. Earlier successful operations remain committed.
 pub fn run(input : String) -> String {
@@ -195,7 +208,9 @@ pub fn run(input : String) -> String {
       input,
       reject_duplicate_keys=true,
       preserve_number_repr=true,
-    )
+    ) catch {
+      error => return parse_failure(error)
+    }
     let index = @gj.build_index(field(request, "regions").stringify())
     guard field(request, "operations") is Array(operations) else {
       raise InvalidRequest("operations must be an array")

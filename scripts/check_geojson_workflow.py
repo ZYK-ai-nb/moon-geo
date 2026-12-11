@@ -75,7 +75,9 @@ def verify():
     assert hashlib.sha256((ROOT / "testdata/geojson-demo.json").read_bytes()).hexdigest() == manifest["demo_sha256"]
     process = subprocess.run(["node", "scripts/query_geojson.mjs", str(FIXTURE)], cwd=ROOT,
                              capture_output=True, text=True, encoding="utf-8")
-    assert process.returncode == 1, process.stderr  # One intentionally invalid update.
+    # The expected invalid edit and a build failure both exit 1. Keep the
+    # compiler's diagnostics if execution never produced a JSON report.
+    assert process.returncode == 1 and process.stdout.strip(), process.stderr
     report = json.loads(process.stdout)
     assert report["ok"] and report["invariant_errors"] == [], report
     live = {f["id"]: shape(f["geometry"]) for f in request["regions"]["features"]}

@@ -79,6 +79,17 @@ test "request duplicate keys cannot silently replace regions" {
 }
 
 ///|
+test "malformed requests fail before region loading" {
+  for input in ["{", "{\"regions\": [1, 2}", "null {}"] {
+    let result = @json.parse(@workflow.run(input))
+    guard result is Object(fields) else { fail("expected object") }
+    assert_eq(fields.get("ok"), Some(Json(false)))
+    assert_eq(fields.get("message"), Some(Json("invalid JSON")))
+    assert_eq(fields.get("results"), None)
+  }
+}
+
+///|
 test "bad operations preserve version and allow subsequent query" {
   let request =
     #| {"regions":{"type":"FeatureCollection","features":[]},"operations":[

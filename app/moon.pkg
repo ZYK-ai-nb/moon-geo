@@ -7,5 +7,5 @@ pkgtype(kind: "foreign_library")
 supported_targets = "js"
 
 options(
-  link: { "js": { "exports": [ "run" ], "format": "cjs" } },
+  link: { "js": { "format": "cjs" } },
 )
