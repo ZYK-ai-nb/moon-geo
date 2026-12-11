@@ -1,6 +1,23 @@
 # MoonGeo
 
-纯 MoonBit 的鲁棒二维空间查询库：精确方向判定、动态 R-tree、带边界诊断的区域查询。
+用 MoonBit 维护二维区域，查询一个点属于哪些区，或一条路线在哪些区内经过。支持带孔多边形、多面区域和可更新的 R-tree。运行库只依赖 MoonBit 标准库，使用 Apache-2.0 许可证。
+
+## 在提交改动前看清影响
+
+把一个配送区拆成两个，旧区域里的内院仍须排除，共享边上的订单只能派给一个区。下面的示例先预览受影响的点，再提交编辑、分配订单、从路线中扣掉内院，最后导出可重新打开的快照。请在源码根目录使用 MoonBit 0.10.21 或 1.0.0-rc2 和 Node.js 运行。
+
+```sh
+node scripts/query_geojson.mjs testdata/service-change.json work/areas.json
+```
+
+查看输出的 `results[4].summary`。20 个单位的订单中，11 区分得 4，12 区分得 11，内院中的 5 未分配。结果按输入顺序保留每个点，方便查出具体哪笔订单未派出。[逐步查看输入和结果](docs/service-changes.md)。
+
+| 需求 | 文档与可运行示例 |
+|---|---|
+| 找最近的服务区、测量路线经过的区间、查询两层相交对 | [距离、路径与区域查询](docs/spatial-queries.md) |
+| 审核修改、对比新旧归属、撤销和解决冲突 | [版本与审阅](docs/revisions.md) |
+| 从空间数据库导入文本或二进制几何 | [二维 WKT、WKB 和带 SRID 的交换格式](docs/interchange.md) |
+| 处理重叠区域中的订单、导出和重开快照 | [文件接口与空间分配](docs/service-changes.md) |
 
 ## 十二月维护 · 0.3.0
 
@@ -8,7 +25,7 @@
 
 新增 `RegionIndex::apply_batch` 和文件操作 `batch`。一次拆分服务区可把删除旧区和新增两个分区一起提交。版本不符、编号冲突或任一修改失败时，原区域和索引都保留。
 
-首次运行请安装 MoonBit 和 Node.js，在解压后的源码根目录执行以下命令。文件接口接受 UTF-8 JSON。插入和替换只读取 Feature 自身的 `id`，删除只读取操作对象的 `id`。如需防止旧版本覆盖新数据，请使用 `batch` 并传入 `expected_revision`。工作流拒绝未声明的请求和操作字段，详见[字段表与失败处理](docs/december-maintenance.md#文件接口的输入和结果)。
+文件接口接受 UTF-8 JSON。插入和替换按 Feature 或 encoded 记录自身的 `id` 定位，删除只读取操作对象的 `id`。如需防止旧版本覆盖新数据，请使用 `batch` 并传入 `expected_revision`。工作流拒绝未声明的请求和操作字段，详见[字段表与失败处理](docs/december-maintenance.md#文件接口的输入和结果)。
 
 ```sh
 node scripts/query_geojson.mjs testdata/atomic-edits.json

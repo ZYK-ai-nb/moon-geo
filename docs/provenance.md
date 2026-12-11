@@ -22,6 +22,12 @@
 
 十二月的 `testdata/id-regression.json` 根据误删现象独立构造，`testdata/atomic-edits.json` 是自建服务区拆分示例。精确编号对照使用 Python 标准库 decimal，批量编辑对照使用固定种子的矩形与字典模型。二者只用于开发验证。MoonBit 实现使用 core/json 保留数字原文，未复制对照库源码。
 
+## 本期新增的几何交换与空间查询
+
+读写器按 [GEOS 的 WKT 说明](https://libgeos.org/specifications/wkt/) 和 [WKB 格式说明](https://libgeos.org/specifications/wkb/) 实现二维子集。GeoJSON 环方向与扩展成员参考 [RFC 7946](https://www.rfc-editor.org/rfc/rfc7946.html)。快照信封、`moon_geo` 结果字段、版本历史和冲突解决约定由本工程定义。SRID 只做一致性核对，未引入坐标转换代码。
+
+`testdata/service-change.json`、路径和空间连接对照数据均为自建。Shapely 及 GEOS 只在开发检查中作为独立实现运行。`scripts/check_interchange.py` 在临时目录生成 GEOS 测试输入，`scripts/check_spatial_queries.py` 用固定种子生成服务区和路线，不向包内复制第三方程序或几何数据。代码与测试均有 AI 辅助，已知限制见各接口文档。
+
 ## 分发清单
 
 | 文件 | 来源与用途 | 分发方式 |

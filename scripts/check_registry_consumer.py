@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+from check_consumer import guide_examples
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -60,11 +62,15 @@ def main() -> None:
     imports = f'"{module}" @geo'
     if new_workflow:
         imports += f', "{module}/geojson" @gj, "{module}/workflow" @wf, "moonbitlang/core/json"'
+    if tuple(map(int, args.version.split("."))) >= (0, 3, 0):
+        imports += f', "{module}/interchange" @io, "{module}/spatialjoin" @join'
     (consumer / "moon.pkg").write_text('import { ' + imports + ' } for "test"\n', encoding="utf-8")
     blocks = re.findall(r"```mbt nocheck\s*(.*?)```", (ROOT / "README.mbt.md").read_text(encoding="utf-8"), re.S)
     assert len(blocks) == 4, "expected four README examples"
     if tuple(map(int, args.version.split("."))) < (0, 3, 0):
         blocks = blocks[:3]  # apply_batch was added in 0.3.0
+    else:
+        blocks.extend(guide_examples())
     (consumer / "consumer_test.mbt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     if new_workflow:
         demo_text = (ROOT / "testdata/geojson-demo.json").read_text(encoding="utf-8")
@@ -116,7 +122,7 @@ test "published GeoJSON and workflow exports" {{
             assert result.returncode == 0, result.stdout
             print("Downloaded package's mixed-operation and error contracts verified.")
         if tuple(map(int, args.version.split("."))) >= (0, 3, 0):
-            for name in ("check_exact_ids", "check_atomic_edits", "check_request_files"):
+            for name in ("check_exact_ids", "check_atomic_edits", "check_request_files", "check_service_change"):
                 result = subprocess.run(
                     [sys.executable, str(released / f"scripts/{name}.py")],
                     cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

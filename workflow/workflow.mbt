@@ -67,6 +67,17 @@ fn revision(index : @geo.RegionIndex) -> Json {
 fn error_message(error : Error) -> String {
   match error {
     InvalidRequest(message) => message
+    @io.InvalidGeometry(message) => message
+    @join.InvalidPriority(message) | @join.InvalidPointCollection(message) =>
+      message
+    @join.InvalidSample(position, message) => "sample \{position}: " + message
+    @join.WeightOverflow => "weight total overflow"
+    @geo.InvalidSpatialQuery(message) => message
+    @geo.InvalidSnapshot(message) | @geo.EditFailure(message) => message
+    @geo.MergeConflict(_) => "overlapping edits require conflict resolution"
+    @geo.SourceMismatch(id) => "patch source differs at region \{id}"
+    @geo.StaleRevision(expected, actual) =>
+      "revision conflict: expected \{expected}, current \{actual}"
     @gj.InvalidGeoJson(message) => message
     @geo.InvalidRing(message) | @geo.InvalidPolygon(message) => message
     @geo.DuplicateId(id) => "duplicate feature id: \{id}"
@@ -84,39 +95,11 @@ fn error_message(error : Error) -> String {
 fn query(index : @geo.RegionIndex, operation : Json) -> Json raise {
   only_fields(operation, ["op", "point", "include_boundary"])
   let point = coordinate(field(operation, "point"))
-  let boundary = match operation {
-    Object(obj) =>
-      match obj.get("include_boundary") {
-        None => true
-        Some(True) => true
-        Some(False) => false
-        _ => raise InvalidRequest("include_boundary must be boolean")
-      }
-    _ => raise InvalidRequest("expected operation object")
-  }
-  let report = index.query_point(point, include_boundary=boundary)
-  let decisions = report.decisions.map(fn(d) {
-    let location = match d.location {
-      @geo.Inside => "Inside"
-      @geo.Outside => "Outside"
-      @geo.OnBoundary => "OnBoundary"
-    }
-    let witness = match d.boundary {
-      None => Json::null()
-      Some(w) => ({ "ring": Json(w.ring), "edge": Json(w.edge) } : Json)
-    }
-    let component = match d.component {
-      Some(index) => Json(index)
-      None => Json::null()
-    }
-    (
-      {
-        "id": Json(d.id),
-        "location": Json(location),
-        "component": component,
-        "boundary": witness,
-      } : Json)
-  })
+  let report = index.query_point(
+    point,
+    include_boundary=include_edges(operation),
+  )
+  let decisions = report.decisions.map(decision_json)
   {
     "ok": Json(true),
     "revision": Json(report.revision),
@@ -136,16 +119,8 @@ fn parse_change(operation : Json) -> @geo.RegionChange raise {
     return @geo.Remove(integer(field(operation, "id")))
   }
   if op == Json("insert") || op == Json("replace") {
-    only_fields(operation, ["op", "regions"])
-    // The outer parser preserved every number's repr. stringify retains
-    // these exact tokens for the standalone GeoJSON parser.
-    let features = @gj.parse_feature_collection(
-      field(operation, "regions").stringify(),
-    )
-    guard features.length() == 1 else {
-      raise InvalidRequest("insert/replace requires exactly one feature")
-    }
-    let (id, shape) = features[0]
+    only_fields(operation, ["op", "regions", "encoded"])
+    let (id, shape) = read_one_region(operation)
     return if op == Json("insert") {
       @geo.Insert(id, shape)
     } else {
@@ -158,20 +133,8 @@ fn parse_change(operation : Json) -> @geo.RegionChange raise {
 ///|
 fn batch(index : @geo.RegionIndex, operation : Json) -> Json raise {
   only_fields(operation, ["op", "expected_revision", "changes"])
-  let expected = integer(field(operation, "expected_revision"))
-  if expected != index.revision() {
-    raise @geo.RevisionConflict(expected, index.revision())
-  }
-  guard field(operation, "changes") is Array(raw) else {
-    raise InvalidRequest("changes must be an array")
-  }
-  let changes : Array[@geo.RegionChange] = []
-  for i, item in raw {
-    let change = parse_change(item) catch {
-      error => raise @geo.ChangeRejected(i, error_message(error))
-    }
-    changes.push(change)
-  }
+  let expected = expected_revision(index, operation)
+  let changes = read_changes(operation)
   let version = index.apply_batch(changes, expected_revision=expected)
   {
     "ok": Json(true),
@@ -184,14 +147,40 @@ fn batch(index : @geo.RegionIndex, operation : Json) -> Json raise {
 ///|
 fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
   let op = field(operation, "op")
-  if op == Json("query") {
-    return query(index, operation)
-  }
-  if op == Json("batch") {
-    return batch(index, operation)
+  match op {
+    String("query") => return query(index, operation)
+    String("batch") => return batch(index, operation)
+    String("nearest") => return proximity_query(index, operation, nearest=true)
+    String("within_radius") =>
+      return proximity_query(index, operation, nearest=false)
+    String("query_box")
+    | String("query_shape")
+    | String("query_segment")
+    | String("query_path") => {
+      guard op is String(name) else {
+        raise InvalidRequest("unknown operation")
+      }
+      return overlap_query(index, operation, name)
+    }
+    String("trace_path") => return trace_query(index, operation)
+    String("corridor") => return corridor_query(index, operation)
+    String("intersections") => return layer_intersections(index, operation)
+    String("join") => return join_query(index, operation)
+    String("export") => return export_regions(index, operation)
+    String("checkpoint") => return checkpoint(index, operation)
+    String("preview") => return preview(index, operation)
+    String("compare") => return compare_saved(index, operation)
+    String("restore") => return restore_saved(index, operation)
+    String("merge") => return merge_saved(index, operation)
+    _ => ()
   }
   let changed = match parse_change(operation) {
-    @geo.Remove(id) => index.remove(id)
+    @geo.Remove(id) => {
+      if index.revision() == 2147483647 && index.get_region(id) is Some(_) {
+        raise InvalidRequest("revision exhausted")
+      }
+      index.remove(id)
+    }
     @geo.Insert(id, shape) => {
       index.insert(id, shape)
       true
@@ -232,8 +221,7 @@ pub fn run(input : String) -> String {
     ) catch {
       error => return parse_failure(error)
     }
-    only_fields(request, ["regions", "operations"])
-    let index = @gj.build_index(field(request, "regions").stringify())
+    let index = start_index(request)
     guard field(request, "operations") is Array(operations) else {
       raise InvalidRequest("operations must be an array")
     }
@@ -249,6 +237,12 @@ pub fn run(input : String) -> String {
           }
           if error is @geo.ChangeRejected(position, _) {
             fields["failed_change"] = Json(position)
+          }
+          if error is @geo.MergeConflict(ids) {
+            fields["conflicts"] = Json(ids)
+          }
+          if error is @join.InvalidSample(position, _) {
+            fields["failed_sample"] = Json(position)
           }
           Json::object(fields)
         }

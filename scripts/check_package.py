@@ -42,7 +42,8 @@ def main() -> None:
                 raise SystemExit(f"Package differs from checkout: {name}")
         contents.extractall(package)
     print(f"Matched {len(files)} files. SHA256 {sha256(archive.read_bytes()).hexdigest()}", flush=True)
-    for script in ["check_consumer", "check_request_files", "check_exact_ids", "check_atomic_edits"]:
+    for script in ["check_consumer", "check_request_files", "check_exact_ids", "check_atomic_edits",
+                   "check_service_change"]:
         subprocess.run([sys.executable, f"scripts/{script}.py"], cwd=package, check=True)
     print(f"Offline archive verified: {archive}")
 

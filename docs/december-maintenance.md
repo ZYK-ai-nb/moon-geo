@@ -43,12 +43,12 @@ node scripts/query_geojson.mjs testdata/atomic-edits.json
 
 ## 文件接口的输入和结果
 
-请求文件采用 UTF-8 编码，顶层只有 `regions` 和 `operations`。下表列出每种操作除 `op` 之外的全部字段。请求和操作中的拼写错误、多余字段、重复键都会被拒绝。此约束不递归套用到 GeoJSON，Feature 的 `properties` 可存放自定义信息，不能指定操作目标。GeoJSON 中的 `crs` 仍按子集规则处理。
+请求文件采用 UTF-8 编码，顶层使用 `operations`，另在 `regions` 和 `snapshot` 之间二选一。下表是基础操作，[完整字段表与配送区拆分实例](service-changes.md)包括空间查询、格式交换、修改预览、点分配和快照合并。请求和操作中的拼写错误、多余字段、重复键都会被拒绝。此约束不递归套用到 GeoJSON，Feature 的 `properties` 可存放自定义信息，不能指定操作目标。GeoJSON 中的 `crs` 仍按子集规则处理。
 
 | 操作 | 字段 | 语义 |
 |---|---|---|
 | query | `point`，可选布尔值 `include_boundary` | 二维点，默认计入边界 |
-| insert、replace | `regions` | 只有一个 Feature 的 FeatureCollection，目标来自 Feature.id |
+| insert、replace | `regions` 或 `encoded` | 只允许一个 Feature 或一个编码记录，以其自身 ID 为目标 |
 | remove | `id` | 只删除该 Int32 编号 |
 | batch | `expected_revision`、`changes` | 版本匹配后才允许提交，每项遵守同样的编辑字段约束 |
 

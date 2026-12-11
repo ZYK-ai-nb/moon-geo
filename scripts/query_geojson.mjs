@@ -54,8 +54,10 @@ try {
   if (build.error) throw build.error;
   if (build.status !== 0) throw new Error(build.stderr || build.stdout || 'MoonBit build failed');
   const { run } = createRequire(import.meta.url)(resolve(root, 'work/cli-build/js/release/build/app/app.js'));
-  const report = JSON.parse(run(request));
-  const text = JSON.stringify(report, null, 2) + '\n';
+  // Inspect only workflow status in JS. Re-serializing the parsed object
+  // would round large integer properties of joined customer features.
+  const text = run(request) + '\n';
+  const report = JSON.parse(text);
   if (destination) writeReport(destination, text);
   else process.stdout.write(text);
   if (!report.ok || report.invariant_errors.length || report.results.some(result => !result.ok)) process.exitCode = 1;

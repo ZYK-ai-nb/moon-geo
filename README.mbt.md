@@ -8,7 +8,9 @@
 
 ## 文件编辑的兼容性
 
-请求顶层只接受 `regions` 和 `operations`。插入或替换以 `regions` 中唯一 Feature 的 `id` 为准，不能再传操作级 `id`。只有批次可传 `expected_revision`。此前被忽略的额外工作流字段会报错，请把业务属性放入 Feature 的 `properties`。GeoJSON 扩展成员仍按[文件接口约定](docs/december-maintenance.md#文件接口的输入和结果)处理。
+请求顶层接受 `operations`，同时提供 `regions` 和 `snapshot` 中的一项。插入或替换以唯一 Feature 或 encoded 记录的 `id` 为准，不能再传操作级 `id`。在 batch、preview、restore 和 merge 中传 `expected_revision`。额外的工作流字段会报错。区域索引只存编号和几何，应用自行保留业务属性。
+
+在源码目录运行 `node scripts/query_geojson.mjs testdata/service-change.json work/areas.json` 可复现一次带孔配送区拆分。[完整流程](docs/service-changes.md)包含预览、加权点归属、路径、快照和重载。另见[空间查询](docs/spatial-queries.md)、[历史与合并](docs/revisions.md)及[几何格式交换](docs/interchange.md)。
 
 调用 `workflow.run` 后先检查顶层 `ok`，再逐项检查 `results[i].ok`、`changed`、`revision` 和顶层 `invariant_errors`。顶层成功只表示请求处理完毕。输入文件和输出文件须不同，命令行遇到任何被拒操作将返回退出码 1。
 

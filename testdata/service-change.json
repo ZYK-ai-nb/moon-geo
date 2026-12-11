@@ -1,0 +1,55 @@
+{
+  "regions": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature", "id": 7, "properties": null,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [[0,0],[8,0],[8,6],[0,6],[0,0]],
+            [[2,2],[2,4],[3,4],[3,2],[2,2]]
+          ]
+        }
+      }
+    ]
+  },
+  "operations": [
+    {"op": "checkpoint"},
+    {
+      "op": "preview", "expected_revision": 1,
+      "points": [[1,3],[2.5,3],[4,3],[6,3],[20,3]],
+      "changes": [
+        {"op": "remove", "id": 7},
+        {"op": "insert", "encoded": {"id": 11, "wkt": "POLYGON ((0 0,4 0,4 6,0 6,0 0),(2 2,2 4,3 4,3 2,2 2))"}},
+        {"op": "insert", "encoded": {"id": 12, "wkt": "POLYGON ((4 0,8 0,8 6,4 6,4 0))"}}
+      ]
+    },
+    {"op": "query", "point": [4,3]},
+    {
+      "op": "batch", "expected_revision": 1,
+      "changes": [
+        {"op": "remove", "id": 7},
+        {"op": "insert", "encoded": {"id": 11, "wkt": "POLYGON ((0 0,4 0,4 6,0 6,0 0),(2 2,2 4,3 4,3 2,2 2))"}},
+        {"op": "insert", "encoded": {"id": 12, "wkt": "POLYGON ((4 0,8 0,8 6,4 6,4 0))"}}
+      ]
+    },
+    {
+      "op": "join", "assignment": "priority", "priority": [12,11], "weight_property": "load",
+      "points": {
+        "type": "FeatureCollection",
+        "features": [
+          {"type":"Feature","id":101,"properties":{"load":4,"order":9007199254740993},"geometry":{"type":"Point","coordinates":[1,3]}},
+          {"type":"Feature","id":102,"properties":{"load":5},"geometry":{"type":"Point","coordinates":[2.5,3]}},
+          {"type":"Feature","id":103,"properties":{"load":3},"geometry":{"type":"Point","coordinates":[4,3]}},
+          {"type":"Feature","id":104,"properties":{"load":8},"geometry":{"type":"Point","coordinates":[6,3]}}
+        ]
+      }
+    },
+    {"op": "nearest", "point": [2.5,3], "k": 2},
+    {"op": "trace_path", "points": [[-1,3],[9,3]]},
+    {"op": "intersections"},
+    {"op": "export", "format": "wkb"},
+    {"op": "checkpoint"}
+  ]
+}

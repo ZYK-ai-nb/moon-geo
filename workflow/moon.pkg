@@ -2,6 +2,8 @@ import {
   "ZYK-ai-nb/moon-geo/internal/jsonint",
   "ZYK-ai-nb/moon-geo" @geo,
   "ZYK-ai-nb/moon-geo/geojson" @gj,
+  "ZYK-ai-nb/moon-geo/interchange" @io,
+  "ZYK-ai-nb/moon-geo/spatialjoin" @join,
   "moonbitlang/core/json",
   "moonbitlang/core/debug",
 }

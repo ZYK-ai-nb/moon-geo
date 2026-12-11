@@ -33,6 +33,9 @@ jobs:
           python scripts/check_exact_ids.py
           python scripts/check_atomic_edits.py
           python scripts/check_request_files.py
+          python scripts/check_service_change.py
+          python scripts/check_interchange.py
+          python scripts/check_spatial_queries.py
       - name: Fixed-version package comparison
         run: python scripts/compare_packages.py
       - name: Check and build all backends

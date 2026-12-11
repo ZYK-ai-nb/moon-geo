@@ -8,7 +8,7 @@
 |---|---|---|
 | [MoonGeoKit 0300c9c](https://github.com/cn-xjr/moongeokit/tree/0300c9cd7600c255011ddae96c9f7d929679e18a) | 几何、动态索引、诊断、GeoJSON 导出 | 运行 256 个矩形查询及删除，均正确。单环 Polygon 加应用代码可完成所测孔洞和边界任务。 |
 | [moon-geometry 2b59b8b](https://github.com/walkzzz/moon-geometry/tree/2b59b8b953ecf8764ef6009dc2f7697f2eec539a) | 几何、GeoJSON、含孔区域、空间索引和鲁棒接口 | GeoJSON 解析同一带孔 Polygon 成功，三个内外点判断正确。其他大量接口未完成对照。 |
-| [rbush ed1ed14](https://github.com/tc-adventureking/moon-rbush/tree/ed1ed14457b4b1965c5666b819d49a1f1c5acabb) | 动态二维 R-tree、查询、删除 | 相同的 256 个矩形查询及删除通过。对方还提供 MoonGeo 当前未实现的批装载和快照。 |
+| [rbush ed1ed14](https://github.com/tc-adventureking/moon-rbush/tree/ed1ed14457b4b1965c5666b819d49a1f1c5acabb) | 动态二维 R-tree、查询、删除 | 相同的 256 个矩形查询及删除通过。对方还提供批装载和索引快照。MoonGeo 的区域快照只保存版本和几何，载入时重建索引。 |
 | [robust 0.1.0](https://mooncakes.io/docs/t-ujiie-g/robust%400.1.0) | 鲁棒二维方向谓词 | 仅文档核查，已有 orient2d。不能用 MoonGeoKit 的数值反例推断该包的行为。 |
 | [MoonSTRtree 88f1d30](https://github.com/LING71671/MoonSTRtree/tree/88f1d3074533bc6ede306d55af150a0eba11a8be) | 空间索引、几何和区域相关任务 | 已定位当前来源，未执行该版本完整统一任务对照，不据十月旧版本比较宣称优胜。 |
 
@@ -17,6 +17,8 @@ GeoJSON、动态 R-tree、孔洞与鲁棒谓词均不作为 MoonGeo 独有能力
 ## 十二月维护增量
 
 本月修复 JSON 非整数编号误删，增加受版本约束的一组区域修改。应用可在同一内存索引上把删除旧区和插入两个新区一起提交，任一失败仍能查询原区域。[维护说明](december-maintenance.md)给出可执行输入、失败语义和复杂度。
+
+最近邻、路径裁剪、空间连接、WKT 和 WKB 都有成熟实现。这里的采用场景是同一批区域修改会同时影响订单归属和路线覆盖，业务方需要在提交前看到变化，并在重载后复查结果。[配送区拆分示例](service-changes.md)把这一要求落到可复现的输入。旧区拆成两区后，共享边订单按优先级只分配一次，内院订单保留为未匹配，路线也必须扣除内院。可通过 `python scripts/check_service_change.py` 验证预览、提交、分配、快照往返和过期写入。上述同任务对照未覆盖这条完整流程，无法据此排除其他组合实现。
 
 2026-12-11 复核 [MoonGeoKit](https://github.com/cn-xjr/moongeokit/tree/0300c9cd7600c255011ddae96c9f7d929679e18a)、[rbush](https://github.com/tc-adventureking/moon-rbush/blob/46709828c09d67e129ed19a88fdf5cae156c9d10/pkg.generated.mbti)、[moon-geometry](https://github.com/walkzzz/moon-geometry/blob/2b59b8b953ecf8764ef6009dc2f7697f2eec539a/pkg.generated.mbti) 和 [MoonSTRtree](https://github.com/LING71671/MoonSTRtree/tree/d6846408c09244c23da43078389fb29cc72018c9) 的已提交接口，检索 `apply_batch`、`expected_revision`、`rollback`、`snapshot` 等名称。rbush 已有批量加载和快照恢复，moon-geometry 已有点数组的批量变换。这里比较的是带版本条件的区域增删替换与失败后的点归属。接口名称检索不能排除其他等效方案，也没有据此推断独占性或速度优势。下表所述实测仍限十一月固定版本。
 

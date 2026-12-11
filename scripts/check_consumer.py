@@ -11,6 +11,18 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def guide_examples() -> list[str]:
+    blocks = []
+    for name, count in (("service-changes", 1), ("interchange", 2),
+                        ("spatial-queries", 1), ("revisions", 1)):
+        content = (ROOT / f"docs/{name}.md").read_text(encoding="utf-8")
+        tests = re.findall(r'```(?:moonbit|mbt)\s+(test ".*?)```', content, re.S)
+        if len(tests) != count:
+            raise SystemExit(f"Expected {count} usable examples in {name}, found {len(tests)}")
+        blocks.extend(tests)
+    return blocks
+
+
 def main() -> None:
     if not __debug__:
         raise SystemExit("Run without Python optimization; this check requires assertions.")
@@ -35,9 +47,12 @@ def main() -> None:
     (consumer / "moon.mod").write_text(
         f'name = "test/moongeo-consumer"\nimport {{ "{module}@{version}" }}\npreferred_target = "wasm"\n', encoding="utf-8"
     )
-    (consumer / "moon.pkg").write_text(f'import {{ "{module}" @geo }} for "test"\n', encoding="utf-8")
+    (consumer / "moon.pkg").write_text(
+        f'import {{ "{module}" @geo, "{module}/geojson" @gj, "{module}/interchange" @io, '
+        f'"{module}/spatialjoin" @join }} for "test"\n', encoding="utf-8")
     blocks = re.findall(r"```mbt nocheck\s*(.*?)```", (ROOT / "README.mbt.md").read_text(encoding="utf-8"), re.S)
     assert len(blocks) == 4, "expected four README examples including apply_batch"
+    blocks.extend(guide_examples())
     (consumer / "readme_examples_test.mbt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     logs = work / "validation"
     logs.mkdir(exist_ok=True)
@@ -48,7 +63,7 @@ def main() -> None:
         print(f"consumer {backend}: {result.stdout.strip()}")
         if result.returncode:
             raise SystemExit(result.returncode)
-    print("README consumer checks passed; four snippets on three backends.")
+    print(f"Consumer checks passed; {len(blocks)} README and guide examples on three backends.")
 
 
 if __name__ == "__main__":
