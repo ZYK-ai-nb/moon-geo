@@ -111,6 +111,94 @@ def check_operations(directory: Path) -> dict:
             "operations": len(operations), "final_revision": revision}
 
 
+def check_persisted_ids(directory: Path) -> dict:
+    """A failed edit must preserve the actual ID set, including after reopening."""
+    ids = [-2147483648, 0, 1, 2147483647]
+    zeros = "0" * 8192
+    raw = {
+        "unit": "1" + zeros + "1e-8193",
+        "zero": "-7e-8193",
+        "lo": "-2147483648." + zeros + "1",
+        "hi": "2147483647." + zeros + "1",
+        "rev": "4." + zeros + "1",
+        "valid": "1" + zeros + "0e-8193",
+    }
+    # Each malformed decimal maps to a live integer under binary64. Check
+    # the spellings independently before testing the CLI with the raw text.
+    rounded_ids = {"unit": 1, "zero": 0, "lo": ids[0], "hi": ids[-1], "rev": 4, "valid": 1}
+    assert raw.keys() == rounded_ids.keys()
+    for key, rounded in rounded_ids.items():
+        assert float(raw[key]) == rounded
+        assert exact_id(raw[key]) == (1 if key == "valid" else None)
+
+    def encode(body):
+        text = json.dumps(body, separators=(",", ":"))
+        for key, value in raw.items():
+            text = text.replace(json.dumps("$" + key), value)
+        return text
+
+    def layer(*keys):
+        return collection([feature(key, LEFT) for key in keys])
+
+    def snapshot(*keys):
+        return dict(type="MoonGeoSnapshot", format_version=1, revision=4, regions=layer(*keys))
+
+    def remove(key):
+        return dict(op="remove", id=key)
+
+    def samples(key):
+        return collection([dict(type="Feature", id=key, properties=None,
+                                geometry=dict(type="Point", coordinates=[1, 1]))])
+
+    query = dict(op="query", point=[1, 1])
+    save = dict(op="checkpoint")
+    attempts = [
+        remove("$unit"), remove("$lo"), remove("$hi"), remove("$zero"),
+        dict(op="batch", expected_revision=4, changes=[remove(0), remove("$unit")]),
+        dict(op="preview", expected_revision=4, changes=[remove(1), remove("$zero")], points=[[1, 1]]),
+        dict(op="batch", expected_revision="$rev", changes=[remove(1)]),
+        dict(op="replace", regions=layer("$unit")),
+        dict(op="replace", encoded=dict(id="$lo", wkt="POLYGON ((10 0,12 0,12 2,10 2,10 0))")),
+        dict(op="export", ids=["$hi"], format="geojson"),
+        dict(op="join", points=samples("$lo")),
+        dict(op="join", assignment="priority", priority=["$hi"], points=samples(77)),
+        dict(op="restore", expected_revision=4, snapshot=snapshot("$unit")),
+        dict(op="merge", expected_revision=4, base=snapshot(*ids), incoming=snapshot("$unit")),
+    ]
+    operations = [query, save]
+    for bad in attempts:
+        operations.extend([bad, query])
+    operations.append(save)
+    request = encode(dict(regions=layer(*ids), operations=operations))
+    report = cli_case(directory, "same-point", request, 1)
+    assert report["ok"] and report["revision"] == 4 and report["invariant_errors"] == []
+    rows = report["results"]
+    assert len(rows) == len(operations) and rows[0]["hits"] == ids
+    for i, op in enumerate(attempts):
+        bad, after = rows[2 + 2 * i:4 + 2 * i]
+        error_result(bad)
+        assert "integer" in bad["message"] or "fractional" in bad["message"] or "Int32" in bad["message"], bad
+        if "changes" in op and len(op["changes"]) == 2:
+            assert bad["failed_change"] == 1
+        assert bad["revision"] == after["revision"] == 4
+        assert after["ok"] and after["hits"] == ids, (i, after)
+    assert rows[1]["snapshot"] == rows[-1]["snapshot"]
+    # Use a second process and a mathematically exact spelling of 1.
+    retry = encode(dict(snapshot=rows[-1]["snapshot"], operations=[query, remove("$valid"), query]))
+    reopened = cli_case(directory, "valid-after-reopen", retry, 0)
+    before, edit, after = reopened["results"]
+    assert before["hits"] == ids and before["revision"] == 4
+    assert edit["changed"] and after["hits"] == [ids[0], 0, ids[-1]]
+    assert reopened["revision"] == 5 and reopened["invariant_errors"] == []
+    for name, source in [("bad-seed", dict(regions=layer("$unit"))),
+                         ("bad-snapshot", dict(snapshot=snapshot("$lo")))]:
+        failed = cli_case(directory, name, encode(dict(source, operations=[query])), 1)
+        error_result(failed)
+        assert "results" not in failed
+    return dict(rejected_operations=len(attempts), unchanged_queries=1+len(attempts),
+                rejected_initial_documents=2, snapshot_preserved=True, reopened_hits=after["hits"])
+
+
 def main() -> None:
     directory = ROOT / "work/validation/exact-ids"
     directory.mkdir(parents=True, exist_ok=True)
@@ -126,6 +214,7 @@ def main() -> None:
         error_result(report)
         assert "results" not in report, report
     summary["rejected_initial_requests"] = len(invalid)
+    summary["persisted_ids"] = check_persisted_ids(directory)
     write_json(directory / "summary.json", summary)
     print("Exact Int32 CLI checks passed", json.dumps(summary, sort_keys=True))
 
