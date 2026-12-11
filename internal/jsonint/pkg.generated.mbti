@@ -8,6 +8,10 @@ import {
 // Values
 pub fn decode(@json.Json) -> Result[Int32, Failure]
 
+pub fn valid_decimal_ordinate(Double, StringView, latitude~ : Bool) -> Bool
+
+pub fn valid_ordinate(@json.Json, latitude~ : Bool) -> Bool
+
 // Errors
 
 // Types and methods

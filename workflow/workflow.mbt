@@ -52,7 +52,8 @@ fn coordinate(value : Json) -> @geo.Point raise {
   guard v[0] is Number(x, ..) && v[1] is Number(y, ..) else {
     raise InvalidRequest("point coordinates must be numbers")
   }
-  guard x >= -180.0 && x <= 180.0 && y >= -90.0 && y <= 90.0 else {
+  guard @jsonint.valid_ordinate(v[0], latitude=false) &&
+    @jsonint.valid_ordinate(v[1], latitude=true) else {
     raise InvalidRequest("point outside longitude/latitude bounds")
   }
   @geo.Point::new(x, y)

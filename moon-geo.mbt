@@ -212,12 +212,15 @@ pub fn segment_relation(a : Segment, b : Segment) -> SegmentRelation {
 fn hypot(x : Double, y : Double) -> Double {
   let scale = x.abs().max(y.abs())
   if scale == 0.0 {
-    0.0
-  } else {
-    let a = x / scale
-    let b = y / scale
-    scale * (a * a + b * b).sqrt()
+    return 0.0
   }
+  // Power-of-two scaling preserves binary significands. Dividing by the
+  // larger coordinate instead rounded the 21-220-221 triangle above 221.
+  let bits = ((scale.reinterpret_as_uint64() >> 52) & 0x7ffUL).to_int()
+  let shift = bits.max(1) - 1023
+  let u = @math.scalbn(x, -shift)
+  let v = @math.scalbn(y, -shift)
+  @math.scalbn((u * u + v * v).sqrt(), shift)
 }
 
 ///|

@@ -18,7 +18,7 @@ fn read_one_region(operation : Json) -> (Int32, @geo.MultiPolygon) raise {
       let id = integer(field(record, "id"))
       let value = match
         (optional_field(record, "wkt"), optional_field(record, "wkb")) {
-        (Some(String(text)), None) => @io.parse_wkt(text)
+        (Some(String(text)), None) => @io.parse_lonlat_wkt(text)
         (None, Some(String(text))) => @io.parse_hex_wkb(text)
         _ =>
           raise InvalidRequest(

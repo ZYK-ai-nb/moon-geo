@@ -50,12 +50,11 @@ fn read_sample(
   if feature.contains("crs") || geometry.contains("crs") {
     raise InvalidSample(position, "custom coordinate systems are unsupported")
   }
-  guard geometry.get("coordinates")
-    is Some(Array([Number(x, ..), Number(y, ..)])) &&
-    x >= -180.0 &&
-    x <= 180.0 &&
-    y >= -90.0 &&
-    y <= 90.0 else {
+  guard geometry.get("coordinates") is Some(Array([lon, lat])) &&
+    lon is Number(x, ..) &&
+    lat is Number(y, ..) &&
+    @jsonint.valid_ordinate(lon, latitude=false) &&
+    @jsonint.valid_ordinate(lat, latitude=true) else {
     raise InvalidSample(
       position, "expected a two-dimensional longitude/latitude point",
     )

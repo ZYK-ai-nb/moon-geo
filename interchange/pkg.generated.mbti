@@ -27,6 +27,8 @@ pub fn parse_hex_ewkb(String) -> ReferencedGeometry raise CodecError
 
 pub fn parse_hex_wkb(String) -> Geometry raise CodecError
 
+pub fn parse_lonlat_wkt(String) -> Geometry raise CodecError
+
 pub fn parse_region_rows(String, format~ : RowFormat) -> RegionRows raise RowError
 
 pub fn parse_wkb(Bytes) -> Geometry raise CodecError

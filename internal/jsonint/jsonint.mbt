@@ -5,6 +5,52 @@ pub(all) enum Failure {
 }
 
 ///|
+/// Geographic coordinates normally use binary64. Check the original decimal
+/// at zero and the two hard limits so rounding cannot manufacture a valid
+/// point from an underflow or an out-of-range longitude/latitude.
+pub fn valid_ordinate(value : Json, latitude~ : Bool) -> Bool {
+  guard value is Number(x, repr=Some(raw)) else { return false }
+  valid_decimal_ordinate(x, raw[:], latitude~)
+}
+
+///|
+/// The caller has already validated JSON or WKT decimal syntax. WKT can
+/// include a positive sign, a leading decimal point or a trailing point.
+pub fn valid_decimal_ordinate(
+  x : Double,
+  raw : StringView,
+  latitude~ : Bool,
+) -> Bool {
+  if !x.is_finite() {
+    return false
+  }
+  let limit = if latitude { 90.0 } else { 180.0 }
+  if x != 0.0 && x.abs() != limit {
+    return x.abs() < limit
+  }
+  // For a value that rounds to the limit, the base-10 order is already
+  // known. Compare significands only, ignoring decimal-point placement,
+  // leading zeroes, sign and exponent. Pad the limit with trailing zeroes.
+  // At zero every digit before the exponent must also be zero.
+  let prefix = if x == 0.0 { "" } else if latitude { "9" } else { "18" }
+  let mut i = 0
+  for c in raw {
+    if c == 'e' || c == 'E' {
+      break
+    }
+    if c == '-' || c == '+' || c == '.' || (i == 0 && c == '0') {
+      continue
+    }
+    let expected = if i < prefix.length() { prefix[i].to_int() } else { 48 }
+    if c.to_int() != expected {
+      return c.to_int() < expected
+    }
+    i += 1
+  }
+  true
+}
+
+///|
 /// Only for numbers produced by core/json with preserve_number_repr=true.
 /// A rounded Double alone cannot distinguish 1 from 1.0000000000000001.
 /// JSON syntax is checked by the parser. Never fall back to the Double.

@@ -50,7 +50,8 @@ fn point(value : Json) -> @geo.Point raise GeoJsonError {
     coordinates[1] is Number(y, ..) else {
     raise InvalidGeoJson("positions must contain exactly two numbers")
   }
-  if x.is_nan() || y.is_nan() || x.abs() > 180.0 || y.abs() > 90.0 {
+  if !@jsonint.valid_ordinate(coordinates[0], latitude=false) ||
+    !@jsonint.valid_ordinate(coordinates[1], latitude=true) {
     raise InvalidGeoJson("position outside longitude/latitude bounds")
   }
   @geo.Point::new(x, y) catch {

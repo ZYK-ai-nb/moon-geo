@@ -1,6 +1,7 @@
 ///|
 priv struct TextReader {
   text : String
+  lon_lat : Bool
   mut offset : Int32
   budget : Budget
 }
@@ -106,7 +107,10 @@ fn TextReader::sign(self : TextReader) -> Unit {
 // WKT uses an optional sign, decimal point and exponent. Tokenize the whole
 // number first, so a missing exponent or an adjacent sign cannot be mistaken
 // for the next ordinate. The core converter handles binary64 rounding.
-fn TextReader::number(self : TextReader) -> Double raise CodecError {
+fn TextReader::number(
+  self : TextReader,
+  latitude~ : Bool,
+) -> Double raise CodecError {
   let begin = self.offset
   self.sign()
   let integer = self.digits()
@@ -129,11 +133,20 @@ fn TextReader::number(self : TextReader) -> Double raise CodecError {
   if self.offset - begin > 256 {
     raise self.problem("coordinate token exceeds 256 characters")
   }
-  let value = @string.parse_double(self.text[begin:self.offset]) catch {
+  let raw = self.text[begin:self.offset]
+  let value = @string.parse_double(raw) catch {
     _ => raise self.problem("invalid decimal coordinate")
   }
   if !value.is_finite() {
     raise self.problem("coordinate must be finite")
+  }
+  // Avoid changing topology by snapping a tiny nonzero endpoint onto zero.
+  if (self.lon_lat || value == 0.0) &&
+    !@jsonint.valid_decimal_ordinate(value, raw, latitude~) {
+    if value == 0.0 {
+      raise self.problem("coordinate underflows binary64")
+    }
+    raise self.problem("position outside longitude/latitude bounds")
   }
   value
 }
@@ -145,13 +158,13 @@ fn TextReader::xy(
 ) -> @geo.Point raise CodecError {
   self.budget.add(1, surface~)
   self.spaces()
-  let x = self.number()
+  let x = self.number(latitude=false)
   let boundary = self.offset
   self.spaces()
   if self.offset == boundary {
     raise self.problem("XY ordinates must be separated by whitespace")
   }
-  let y = self.number()
+  let y = self.number(latitude=true)
   coordinate(x, y)
 }
 
@@ -268,10 +281,23 @@ fn TextReader::body(
 /// Parse one complete two-dimensional WKT geometry. Coordinates have the
 /// same planar meaning as Point::new. SRID, Z and M are rejected.
 pub fn parse_wkt(text : String) -> Geometry raise CodecError {
+  read_text(text, lon_lat=false)
+}
+
+///|
+/// Parse XY WKT with longitude in [-180, 180] and latitude in [-90, 90].
+/// Check the original decimal before rounding can hide an out-of-range
+/// ordinate. This checks individual coordinates, not projection or extent.
+pub fn parse_lonlat_wkt(text : String) -> Geometry raise CodecError {
+  read_text(text, lon_lat=true)
+}
+
+///|
+fn read_text(text : String, lon_lat~ : Bool) -> Geometry raise CodecError {
   if text.length() > MAX_TEXT {
     raise InvalidGeometry("WKT exceeds the input size limit")
   }
-  let reader : TextReader = { text, offset: 0, budget: budget(), }
+  let reader : TextReader = { text, lon_lat, offset: 0, budget: budget(), }
   let kind = by_label(reader.keyword())
   let geometry = reader.body(kind, 1)
   reader.spaces()

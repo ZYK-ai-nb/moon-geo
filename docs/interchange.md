@@ -38,6 +38,7 @@ test "import a service area and keep its courtyard outside" {
 | 任务 | 入口 | 约束 |
 |---|---|---|
 | WKT、WKB、十六进制 WKB | `parse_wkt`、`parse_wkb`、`parse_hex_wkb`，以及对应的 `to_*` | 单个完整几何，拒绝多余文本、尾部字节、维度标志和 SRID |
+| 经纬度 WKT | `parse_lonlat_wkt` | 逐个检查经度在 [−180, 180]、纬度在 [−90, 90] 内。数值舍入到端点时，按原始十进制文本复核 |
 | EWKT、EWKB、十六进制 EWKB | `parse_ewkt`、`parse_ewkb`、`parse_hex_ewkb`，以及对应的 `to_*` | 要求根对象明确携带非负 Int32 SRID。二进制子项继承父值，也可重复相同值，冲突则拒绝 |
 | 提取几何 | `as_point`、`as_line`、`as_polygon`、`as_region`、`members` | 保留分量顺序。提取区域时拒绝混合集合、空面和含空分量的多面 |
 | 创建几何 | `from_point`、`from_line`、`from_polygon`、`from_region`、`collection`、`empty` | 数组接口复制数据，组装同类集合时验证成员类型和多面拓扑 |
@@ -55,6 +56,8 @@ test "preserve SRID across binary exchange" {
 `expected_srid` 应取自目标数据集的配置。模块只核对标识，不验证 EPSG 注册信息，也不转换地理坐标。所有几何仍按平面处理。带 SRID 的扩展可从 [PostGIS EWKB](https://postgis.net/docs/ST_AsEWKB.html) 及 [EWKT](https://postgis.net/docs/ST_GeomFromEWKT.html) 了解。
 
 ## 兼容边界和验证
+
+普通 `parse_wkt` 与表格导入保留平面坐标范围。文件工作流的 `encoded.wkt` 采用 `parse_lonlat_wkt`，随后还会检查区域的经度跨度。比如 `POINT (+180.00000000000000001 0)` 在地理入口会被拒绝。所有 WKT 入口都拒绝非零坐标下溢到零，避免把未闭合的环变成闭合的环。`-0.00e-400` 是合法零值，`5e-324` 仍能表示为非零 Double。
 
 遵循 [GEOS WKT](https://libgeos.org/specifications/wkt/) 和 [标准 WKB](https://libgeos.org/specifications/wkb/) 的二维子集。支持 Point、LineString、Polygon、MultiPoint、MultiLineString、MultiPolygon、GeometryCollection 和各自的 EMPTY。MultiPoint 允许平铺或成对括号写法。每个 WKB 子对象独立处理字节序，输出统一为小端或 `big_endian=true` 的大端。空点按两个 NaN 表示，其他位置不允许 NaN。拒绝三维、M、曲线、隐式闭环、非法洞和相交或接触的多面分量。对接触分量的限制比部分数据库更严格。
 

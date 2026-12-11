@@ -65,17 +65,7 @@ fn RouteFraction::between(
 
 ///|
 fn RouteFraction::approximation(self : RouteFraction) -> Double {
-  if self.num.is_zero() {
-    return 0.0
-  }
-  if self.num == self.den {
-    return 1.0
-  }
-  let ns = (self.num.bit_length() - 54).max(0)
-  let ds = (self.den.bit_length() - 54).max(0)
-  let n = (self.num >> ns).to_double()
-  let d = (self.den >> ds).to_double()
-  @math.scalbn(n / d, ns - ds).clamp(min=0.0, max=1.0)
+  scaled_ratio(self.num, self.den, 0)
 }
 
 ///|
