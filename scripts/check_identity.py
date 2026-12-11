@@ -30,6 +30,9 @@ def expected_author(name, email):
     return name == owner and re.fullmatch(r"(?:\d+\+)?ZYK-ai-nb@users\.noreply\.github\.com", email) is not None
 
 
+if args.for_write and not (root / ".git").exists():
+    raise SystemExit("Write checks require the actual Git checkout.")
+
 if (root / ".git").exists():
     remote = git("remote", "get-url", "origin")
     normalized = remote.stdout.strip().removesuffix(".git").replace("git@github.com:", "https://github.com/")
@@ -37,8 +40,14 @@ if (root / ".git").exists():
         raise SystemExit("Unexpected origin; do not push this checkout.")
     name, email = git("config", "user.name"), git("config", "user.email")
     if args.for_write:
-        if not expected_author(name.stdout.strip(), email.stdout.strip()):
+        if git("remote", "get-url", "--push", "--all", "origin").stdout.splitlines() != [repository + ".git"]:
+            raise SystemExit("Unexpected push destination; check the project binding.")
+        actual = "315433664+ZYK-ai-nb@users.noreply.github.com"
+        if name.stdout.strip() != owner or email.stdout.strip() != actual:
             raise SystemExit("Unexpected configured Git author; do not commit.")
+        for kind in ["GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"]:
+            if not git("var", kind).stdout.startswith(f"{owner} <{actual}> "):
+                raise SystemExit(f"Unexpected effective identity in {kind}; do not commit.")
     result = git("log", "--format=%an%x09%ae")
     if result.returncode == 0:
         authors = set(result.stdout.splitlines())

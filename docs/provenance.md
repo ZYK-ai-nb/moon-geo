@@ -1,5 +1,7 @@
 # 算法来源与许可证
 
+可选的 Node 离线包由 `scripts/build_portable.py` 在本地编译。随包保留本项目 LICENSE 和所用 SDK 中 moonbitlang/core 的 LICENSE-core、NOTICE-core。发行用的源码包不内嵌编译产物。离线包中的配送区、批量编辑和编号回归样本均为人工数据。
+
 本工程采用根目录 Apache-2.0 LICENSE。几何与索引代码为本次工作中编写；交接工程原来只有 MoonBit 模板、许可证、账号绑定脚本和 Array 探针。本次使用 AI 辅助设计、实现和检查，维护者仍需理解算法与验证记录。
 
 十一月新增 `testdata/natural-earth-request.json` 与 `geojson-demo.json` 使用 Natural Earth 公有领域数据中的 South Africa、Lesotho 几何。固定源提交、原文件和派生文件 SHA-256 见 `testdata/natural-earth-source.json`，许可见 https://www.naturalearthdata.com/about/terms-of-use/ 。提取时保留几何，添加整数 ID、查询点与人为更新操作。这些修改步骤为测试场景，不表示真实行政边界变化。小比例尺数据的验证结果也不表示测绘精度。

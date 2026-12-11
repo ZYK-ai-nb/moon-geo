@@ -22,7 +22,9 @@ jobs:
       - name: Verify project ownership
         run: python scripts/check_identity.py
       - name: Verify independent oracle fixtures
-        run: python scripts/generate_oracle.py --check
+        run: |
+          python scripts/generate_oracle.py --check
+          python scripts/check_moments.py
       - name: Verify GEOS comparison fixtures (development dependency)
         run: |
           python -m pip install shapely==2.2.0

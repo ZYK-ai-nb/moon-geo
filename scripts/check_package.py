@@ -20,7 +20,8 @@ def main() -> None:
     listing = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
     expected = {s for s in listing.decode("utf-8").split("\0") if s and not s.startswith(".")}
     if not {"LICENSE", "moon.mod", "workflow/workflow.mbt",
-            "internal/jsonint/jsonint.mbt", "scripts/query_geojson.mjs"} <= expected:
+            "internal/jsonint/jsonint.mbt", "scripts/query_geojson.mjs",
+            "scripts/geojson-file.mjs", "scripts/build_portable.py"} <= expected:
         raise SystemExit("Incomplete Git source manifest")
     work = ROOT / "work"
     work.mkdir(exist_ok=True)
@@ -43,7 +44,7 @@ def main() -> None:
         contents.extractall(package)
     print(f"Matched {len(files)} files. SHA256 {sha256(archive.read_bytes()).hexdigest()}", flush=True)
     for script in ["check_consumer", "check_request_files", "check_exact_ids", "check_atomic_edits",
-                   "check_service_change"]:
+                   "check_service_change", "build_portable"]:
         subprocess.run([sys.executable, f"scripts/{script}.py"], cwd=package, check=True)
     print(f"Offline archive verified: {archive}")
 

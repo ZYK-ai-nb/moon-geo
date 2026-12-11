@@ -2,6 +2,8 @@
 
 用 MoonBit 维护二维区域，查询一个点属于哪些区，或一条路线在哪些区内经过。支持带孔多边形、多面区域和可更新的 R-tree。运行库只依赖 MoonBit 标准库，使用 Apache-2.0 许可证。
 
+**离线使用**　有 MoonBit 工具链时运行 `python scripts/build_portable.py`，得到 `work/moon-geo-node.zip`。将它解压到另一台只装有 Node.js 22 或更新版的电脑，进入解压目录运行 `node scripts/query_geojson.mjs testdata/service-change.json areas.json`。无需安装编译器或访问包注册表。下方源码命令使用同一个文件读取入口。
+
 ## 在提交改动前看清影响
 
 把一个配送区拆成两个，旧区域里的内院仍须排除，共享边上的订单只能派给一个区。下面的示例先预览受影响的点，再提交编辑、分配订单、从路线中扣掉内院，最后导出可重新打开的快照。请在源码根目录使用 MoonBit 0.10.21 或 1.0.0-rc2 和 Node.js 运行。

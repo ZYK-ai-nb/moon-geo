@@ -83,6 +83,10 @@ def main() -> None:
             assert result.returncode == 1 and b"same file" in result.stderr, result
             assert source.read_bytes() == alias.read_bytes() == valid
         target.write_bytes(b"previous output")
+        for source_path, destination in [(directory, target), (source, directory)]:
+            result = run(source_path, destination)
+            assert result.returncode == 1 and b"regular file" in result.stderr
+            assert source.read_bytes() == valid and target.read_bytes() == b"previous output"
         invalid = valid.replace(b'"properties":null', b'"properties":{"label":"\xff"}')
         assert b"\xff" in invalid
         source.write_bytes(invalid)

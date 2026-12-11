@@ -29,6 +29,8 @@ try {
     $checks += @{ Name='atomic-edits'; Program='python'; Arguments=@('scripts/check_atomic_edits.py') }
     $checks += @{ Name='request-files'; Program='python'; Arguments=@('scripts/check_request_files.py') }
     $checks += @{ Name='service-change'; Program='python'; Arguments=@('scripts/check_service_change.py') }
+    $checks += @{ Name='moments'; Program='python'; Arguments=@('scripts/check_moments.py') }
+    $checks += @{ Name='portable'; Program='python'; Arguments=@('scripts/build_portable.py') }
     $results = @()
     foreach ($check in $checks) {
         $program = $check.Program
