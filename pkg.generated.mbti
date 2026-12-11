@@ -24,6 +24,13 @@ pub fn signed_area(Array[Point]) -> Double
 
 // Errors
 #derive(@debug.Debug)
+pub suberror BatchError {
+  RevisionConflict(Int32, Int32)
+  InvalidBatch(String)
+  ChangeRejected(Int32, String)
+}
+
+#derive(@debug.Debug)
 pub suberror GeoError {
   InvalidCoordinate
   InvalidBounds
@@ -161,6 +168,12 @@ pub(all) struct RangeReport {
 }
 pub fn RangeReport::to_repr(Self) -> @debug.Repr
 
+pub(all) enum RegionChange {
+  Insert(Int32, MultiPolygon)
+  Replace(Int32, MultiPolygon)
+  Remove(Int32)
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct RegionDecision {
   id : Int32
@@ -173,6 +186,7 @@ pub fn RegionDecision::not_equal(Self, Self) -> Bool
 pub fn RegionDecision::to_repr(Self) -> @debug.Repr
 
 type RegionIndex
+pub fn RegionIndex::apply_batch(Self, Array[RegionChange], expected_revision~ : Int32) -> Int32 raise BatchError
 pub fn RegionIndex::insert(Self, Int32, MultiPolygon) -> Unit raise GeoError
 pub fn RegionIndex::insert_polygon(Self, Int32, Polygon) -> Unit raise GeoError
 pub fn RegionIndex::length(Self) -> Int32

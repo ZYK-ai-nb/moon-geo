@@ -20,8 +20,8 @@ pub(all) struct RegionQueryReport {
 
 ///|
 struct RegionIndex {
-  tree : RTree
-  regions : Map[Int32, MultiPolygon]
+  mut tree : RTree
+  mut regions : Map[Int32, MultiPolygon]
   mut revision : Int32
 }
 
