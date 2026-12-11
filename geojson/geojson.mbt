@@ -121,17 +121,12 @@ fn geometry(value : Json) -> @geo.MultiPolygon raise GeoJsonError {
 
 ///|
 fn feature_id(value : Json) -> Int32 raise GeoJsonError {
-  guard value is Number(n, ..) &&
-    !n.is_nan() &&
-    n >= -2147483648.0 &&
-    n <= 2147483647.0 else {
-    raise InvalidGeoJson("feature id must be a numeric Int32")
+  match @jsonint.decode(value) {
+    Ok(id) => id
+    Err(Fractional) =>
+      raise InvalidGeoJson("fractional feature ids are unsupported")
+    Err(NotInt32) => raise InvalidGeoJson("feature id must be a numeric Int32")
   }
-  let id = n.to_int()
-  if id.to_double() != n {
-    raise InvalidGeoJson("fractional feature ids are unsupported")
-  }
-  id
 }
 
 ///|
@@ -143,7 +138,11 @@ fn feature_id(value : Json) -> Int32 raise GeoJsonError {
 pub fn parse_feature_collection(
   text : String,
 ) -> Array[(Int32, @geo.MultiPolygon)] raise GeoJsonError {
-  let document = @json.parse(text, reject_duplicate_keys=true) catch {
+  let document = @json.parse(
+    text,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
     _ => raise InvalidGeoJson("invalid JSON or duplicate object keys")
   }
   let fields = object(document)

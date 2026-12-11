@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ZYK-ai-nb/moon-geo/internal/jsonint"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn decode(@json.Json) -> Result[Int32, Failure]
+
+// Errors
+
+// Types and methods
+pub(all) enum Failure {
+  Fractional
+  NotInt32
+}
+
+// Type aliases
+
+// Traits

@@ -21,12 +21,11 @@ fn field(value : Json, name : String) -> Json raise RequestError {
 
 ///|
 fn integer(value : Json) -> Int32 raise RequestError {
-  guard value is Number(n, ..) && n >= -2147483648.0 && n <= 2147483647.0 else {
-    raise InvalidRequest("expected Int32")
+  match @jsonint.decode(value) {
+    Ok(id) => id
+    Err(Fractional) => raise InvalidRequest("expected integer")
+    Err(NotInt32) => raise InvalidRequest("expected Int32")
   }
-  let id = n.to_int()
-  guard id.to_double() == n else { raise InvalidRequest("expected integer") }
-  id
 }
 
 ///|
@@ -157,7 +156,11 @@ fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
 /// and are returned in order. Earlier successful operations remain committed.
 pub fn run(input : String) -> String {
   try {
-    let request = @json.parse(input, reject_duplicate_keys=true)
+    let request = @json.parse(
+      input,
+      reject_duplicate_keys=true,
+      preserve_number_repr=true,
+    )
     let index = @gj.build_index(field(request, "regions").stringify())
     guard field(request, "operations") is Array(operations) else {
       raise InvalidRequest("operations must be an array")

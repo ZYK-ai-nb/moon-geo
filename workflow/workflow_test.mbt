@@ -1,4 +1,74 @@
 ///|
+test "a non-integral token must never delete an existing area" {
+  for
+    (id, token) in [
+      (1, "1.0000000000000001"),
+      (1, "0.99999999999999999"),
+      (0, "1e-400"),
+      (0, "-1e-400"),
+      (-1, "-1.0000000000000001"),
+      (2147483647, "2147483647.0000001"),
+      (-2147483648, "-2147483648.0000001"),
+    ] {
+    let request =
+      $|{"regions":{"type":"FeatureCollection","features":[{"type":"Feature","id":\{id},
+      $|"properties":null,"geometry":{"type":"Polygon","coordinates":[[[0,0],[2,0],[2,2],[0,2],[0,0]]]}}]},
+      $|"operations":[{"op":"remove","id":\{token}},{"op":"query","point":[0.5,1]},
+      $|{"op":"remove","id":\{id}},{"op":"query","point":[0.5,1]}]}
+    guard @json.parse(@workflow.run(request)) is Object(report) else {
+      fail("report")
+    }
+    guard report.get("results") is Some(Array(items)) else { fail("results") }
+    guard items[0] is Object(rejected) &&
+      items[1] is Object(kept) &&
+      items[2] is Object(removed) &&
+      items[3] is Object(final_query) else {
+      fail("operations")
+    }
+    assert_eq(rejected.get("ok"), Some(Json(false)))
+    assert_eq(rejected.get("revision"), Some(Json(1)))
+    assert_eq(kept.get("hits"), Some(Json([id])))
+    assert_eq(kept.get("revision"), Some(Json(1)))
+    assert_eq(removed.get("changed"), Some(Json(true)))
+    assert_eq(final_query.get("hits"), Some(Json::array([])))
+    assert_eq(report.get("revision"), Some(Json(2)))
+    assert_eq(report.get("invariant_errors"), Some(Json::array([])))
+  }
+}
+
+///|
+test "initial import and nested feature edits preserve raw numeric tokens" {
+  let bad =
+    #|{"type":"FeatureCollection","features":[{"type":"Feature","id":1.0000000000000001,
+    #|"properties":null,"geometry":{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}}]}
+  let initial = "{\"regions\":\{bad},\"operations\":[]}"
+  guard @json.parse(@workflow.run(initial)) is Object(top) else {
+    fail("initial")
+  }
+  assert_eq(top.get("ok"), Some(Json(false)))
+  assert_true(top.get("results") is None)
+  let request =
+    $|{"regions":{"type":"FeatureCollection","features":[]},"operations":[
+    $|{"op":"insert","regions":\{bad}},{"op":"replace","regions":\{bad}},
+    $|{"op":"query","point":[0.5,0.5]}]}
+  guard @json.parse(@workflow.run(request)) is Object(report) else {
+    fail("report")
+  }
+  guard report.get("results") is Some(Array(items)) else { fail("results") }
+  for i in 0..<2 {
+    guard items[i] is Object(item) else { fail("edit") }
+    assert_eq(item.get("ok"), Some(Json(false)))
+    assert_eq(
+      item.get("message"),
+      Some(Json("fractional feature ids are unsupported")),
+    )
+  }
+  guard items[2] is Object(query) else { fail("query") }
+  assert_eq(query.get("hits"), Some(Json::array([])))
+  assert_eq(report.get("revision"), Some(Json(0)))
+}
+
+///|
 test "request duplicate keys cannot silently replace regions" {
   let result = @json.parse(
     @workflow.run("{\"regions\":{},\"regions\":{},\"operations\":[]}"),

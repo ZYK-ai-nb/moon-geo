@@ -23,6 +23,35 @@ fn square_json() -> String {
 }
 
 ///|
+test "feature identifiers use the exact JSON decimal, including long exponents" {
+  for
+    id in [
+      "1.0000000000000001", "0.99999999999999999", "1e-400", "-1e-400", "2147483647.0000001",
+      "-2147483648.0000001", "1e99999999999999999999999", "1e-99999999999999999999999",
+      "1.000000000000000000001e1",
+    ] {
+    assert_true(rejected(collection(square_json(), id~)))
+  }
+  for
+    (id, expected) in [
+      ("-0.0", 0),
+      ("0e+999999999999999999999", 0),
+      ("1.0", 1),
+      ("100e-2", 1),
+      ("0.001e3", 1),
+      ("-0.001E+3", -1),
+      ("21474836470e-1", 2147483647),
+      ("-21474836480e-1", -2147483648),
+      ("123000000000000000000000e-21", 123),
+    ] {
+    let features = parse_feature_collection(
+      collection(square_json(), id~, properties="{\"id\":1.0000000000000001}"),
+    )
+    assert_eq(features[0].0, expected)
+  }
+}
+
+///|
 test "closed polygon holes preserve inside boundary outside" {
   let text = collection(
     "{\"type\":\"Polygon\",\"bbox\":[100,100,101,101],\"coordinates\":[[[0,0],[10,0],[10,10],[0,10],[0,0]],[[2,2],[4,2],[4,4],[2,4],[2,2]]]}",

@@ -1,0 +1,87 @@
+///|
+pub(all) enum Failure {
+  Fractional
+  NotInt32
+}
+
+///|
+/// Only for numbers produced by core/json with preserve_number_repr=true.
+/// A rounded Double alone cannot distinguish 1 from 1.0000000000000001.
+/// JSON syntax is checked by the parser. Never fall back to the Double.
+pub fn decode(value : Json) -> Result[Int32, Failure] {
+  guard value is Number(_, repr=Some(text)) else { return Err(NotInt32) }
+  let mut negative = false
+  let mut fraction = false
+  let mut in_exponent = false
+  let mut exponent_negative = false
+  let mut exponent = 0L
+  let mut fraction_digits = 0L
+  let mut significant = 0L
+  let mut last_nonzero = 0L
+  let mut prefix = 0L
+  // Beyond this magnitude no decimal point shift can bring a nonzero
+  // coefficient back into the Int32 range. Never construct 10^exponent.
+  let limit = text.length().to_int64() + 10L
+  for c in text {
+    match c {
+      '-' =>
+        if in_exponent {
+          exponent_negative = true
+        } else {
+          negative = true
+        }
+      '+' => ()
+      '.' => fraction = true
+      'e' | 'E' => in_exponent = true
+      '0'..<='9' => {
+        let digit = (c.to_int() - 48).to_int64()
+        if in_exponent {
+          if exponent < limit {
+            exponent = (exponent * 10L + digit).min(limit)
+          }
+        } else {
+          if fraction {
+            fraction_digits += 1L
+          }
+          if significant != 0L || digit != 0L {
+            significant += 1L
+            if digit != 0L {
+              last_nonzero = significant
+            }
+            if significant <= 10L {
+              prefix = prefix * 10L + digit
+            }
+          }
+        }
+      }
+      _ => return Err(NotInt32)
+    }
+  }
+  if significant == 0L {
+    return Ok(0)
+  }
+  let shift = if exponent_negative { -exponent } else { exponent }
+  let width = significant - fraction_digits + shift
+  // Every digit discarded to the right of the decimal point must be zero.
+  if width < last_nonzero {
+    return Err(Fractional)
+  }
+  if width > 10L {
+    return Err(NotInt32)
+  }
+  let mut stored = significant.min(10L)
+  while stored > width {
+    prefix = prefix / 10L
+    stored -= 1L
+  }
+  while stored < width {
+    prefix = prefix * 10L
+    stored += 1L
+  }
+  let signed = if negative { -prefix } else { prefix }
+  if signed < -2147483648L || signed > 2147483647L {
+    Err(NotInt32)
+  } else {
+    Ok(signed.to_int())
+  }
+}

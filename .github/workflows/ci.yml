@@ -30,6 +30,7 @@ jobs:
           python scripts/check_geojson_workflow.py
           python scripts/check_grid_workflow.py
           python scripts/check_workflow_contract.py
+          python scripts/check_exact_ids.py
       - name: Fixed-version package comparison
         run: python scripts/compare_packages.py
       - name: Check and build all backends

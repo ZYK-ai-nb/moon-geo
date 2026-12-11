@@ -25,6 +25,7 @@ try {
     }
     $checks += @{ Name='consumer'; Program='python'; Arguments=@('scripts/check_consumer.py') }
     $checks += @{ Name='workflow-contract'; Program='python'; Arguments=@('scripts/check_workflow_contract.py') }
+    $checks += @{ Name='exact-ids'; Program='python'; Arguments=@('scripts/check_exact_ids.py') }
     $results = @()
     foreach ($check in $checks) {
         $program = $check.Program
