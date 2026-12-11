@@ -4,6 +4,8 @@ import json
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
+if not __debug__:
+    raise SystemExit("Run without Python optimization; this check requires assertions.")
 (root / "work").mkdir(exist_ok=True)
 features = []
 operations = []

@@ -8,13 +8,16 @@
 
 新增 `RegionIndex::apply_batch` 和文件操作 `batch`。一次拆分服务区可把删除旧区和新增两个分区一起提交。版本不符、编号冲突或任一修改失败时，原区域和索引都保留。
 
+首次运行请安装 MoonBit 和 Node.js，在解压后的源码根目录执行以下命令。文件接口接受 UTF-8 JSON。插入和替换只读取 Feature 自身的 `id`，删除只读取操作对象的 `id`。如需防止旧版本覆盖新数据，请使用 `batch` 并传入 `expected_revision`。工作流拒绝未声明的请求和操作字段，详见[字段表与失败处理](docs/december-maintenance.md#文件接口的输入和结果)。
+
 ```sh
 node scripts/query_geojson.mjs testdata/atomic-edits.json
 python scripts/check_exact_ids.py
 python scripts/check_atomic_edits.py
+python scripts/check_request_files.py
 ```
 
-第一个示例的查询依次命中 `[2]`、`[3]`、`[2,3]`、`[]`。后二项只需另装 Python 3.10+。查看[本月维护范围和原始反例](docs/december-maintenance.md)、[验收说明](docs/验收说明.md)及[可复制的库调用](README.mbt.md)。
+第一个示例的查询依次命中 `[2]`、`[3]`、`[2,3]`、`[]`。后三项另需 Python 3.10+。最后一项用一个带内院的仓库验证错误搬迁遭拒、原址归属保留和正确重试。查看[本月维护范围和原始反例](docs/december-maintenance.md)、[验收说明](docs/验收说明.md)及[可复制的库调用](README.mbt.md)。
 
 ## 十一月新增
 

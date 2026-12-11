@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
+    if not __debug__:
+        raise SystemExit("Run without Python optimization; this check requires assertions.")
     work = ROOT / "work"
     work.mkdir(exist_ok=True)
     workspace = Path(tempfile.mkdtemp(prefix="consumer-", dir=work))

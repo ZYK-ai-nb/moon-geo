@@ -12,7 +12,7 @@
 | IEEE-754 二进制浮点表示 | binary64 符号位、指数、有效位解码 | 按公开格式编写；精确对象是输入的二进制值 |
 | [Python fractions 标准库](https://docs.python.org/3/library/fractions.html) | Fraction.from_float 独立生成精确符号 | 仅开发工具；不把 Python 标准库源码带入工程 |
 | [Shapely](https://github.com/shapely/shapely) 2.2.0 / GEOS 3.14.1 | 开发时为有限样本生成线段和多边形点定位的对照结果 | 仅用于运行生成器，不是 MoonBit 库的运行时依赖；生成器与测试样本属于本工程，未复制 Shapely 或 GEOS 源码 |
-| moonbitlang/core | bigint、debug、测试 quickcheck | MoonBit 工具链标准库，沿用其 Apache-2.0 许可；无第三方 Mooncakes 包 |
+| moonbitlang/core | bigint、math、json、debug、测试 quickcheck | 由 MoonBit 工具链提供，标准库源码未打入本包，无第三方 Mooncakes 运行依赖 |
 
 `testdata/orientation_oracle.json` 及对应生成测试由本工程的标准库生成器产生，种子 20261029，180 条数据；其来源可重跑，无下载的数据集。手算形状、随机矩形和状态机操作数据均为本次自建。
 
@@ -21,3 +21,16 @@
 调研中阅读了 related-work 列出的仓库 README、接口或指定源码文件，未把这些项目的源码、测试数据或图片复制进本项目。不存在“改名后作为原创”的第三方移植代码。
 
 十二月的 `testdata/id-regression.json` 根据误删现象独立构造，`testdata/atomic-edits.json` 是自建服务区拆分示例。精确编号对照使用 Python 标准库 decimal，批量编辑对照使用固定种子的矩形与字典模型。二者只用于开发验证。MoonBit 实现使用 core/json 保留数字原文，未复制对照库源码。
+
+## 分发清单
+
+| 文件 | 来源与用途 | 分发方式 |
+|---|---|---|
+| `LICENSE`、`AGENTS.md`、`scripts/rebind.py`、`scripts/rebind.sh` | 初始工程及其本地绑定脚本，最早可追溯到本仓库 `4bb2c86`。绑定脚本只供维护使用，用户无需运行 | Git 源码和模块包保留根许可证及这些文件 |
+| 各目录的 `pkg.generated.mbti` | `moon info` 根据本工程声明生成的接口，随源码版本核对 | 随模块分发，不包含编译器 |
+| `testdata/natural-earth-source.json`、`geojson-demo.json`、`natural-earth-request.json` | Natural Earth 公有领域几何，清单记录来源提交、文件哈希和修改内容 | 清单及两份派生请求同在 `testdata/` |
+| `scripts/compare_packages.py`、`testdata/comparison/main.mbt`、`docs/validation/package-comparison.json` | 本工程编写的对照程序与观测结果。上游仓库及固定提交列在脚本的 `SOURCES` 中 | 分发调用代码和结果。下载的上游源码留在忽略的 `work/`，不随包分发 |
+| `scripts/check_request_files.py`、`index_contract_test.mbt`、`measurements_wbtest.mbt` | 自建仓库搬迁、索引状态与数值边界用例 | 随模块分发，文件检查仅需 Python 标准库、Node.js 与 MoonBit |
+| `.github/`、`.githooks/`、`.gitignore`、`.gitattributes` | 仓库工作流和开发配置，GitHub Actions 通过引用运行 | 仅 Git 源码，外部工具及运行缓存不随模块分发 |
+
+从初始提交以前取得的模板和本地脚本没有逐文件上游版本记录。以上说明以交接记录、Git 历史与当前文件为依据。项目不将工具链、Shapely、GEOS 或比较库的许可证作为本工程代码的授权依据。

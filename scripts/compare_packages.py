@@ -15,6 +15,9 @@ import tempfile
 import urllib.request
 import zipfile
 
+if not __debug__:
+    raise SystemExit("Run without Python optimization; package comparisons require assertions.")
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = {
     "kit": ("cn-xjr/moongeokit", "0300c9cd7600c255011ddae96c9f7d929679e18a"),

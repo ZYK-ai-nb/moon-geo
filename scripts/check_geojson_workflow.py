@@ -12,6 +12,8 @@ import subprocess
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __debug__:
+    raise SystemExit("Run without Python optimization; this check requires assertions.")
 REVISION = "ca96624a56bd078437bca8184e78163e5039ad19"
 URL = f"https://raw.githubusercontent.com/nvkelso/natural-earth-vector/{REVISION}/geojson/ne_110m_admin_0_countries.geojson"
 FIXTURE = ROOT / "testdata/natural-earth-request.json"

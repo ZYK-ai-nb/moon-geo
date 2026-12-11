@@ -6,12 +6,42 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def verify_source(consumer: Path, module: str, version: str, logs: Path) -> Path:
+    """Check the resolver's answer, not just the dependency we asked for."""
+    tree = subprocess.run(["moon", "tree", "--json"], cwd=consumer,
+                          text=True, encoding="utf-8", capture_output=True)
+    (logs / "tree.json").write_text(tree.stdout, encoding="utf-8")
+    if tree.returncode:
+        raise SystemExit(tree.stderr or tree.stdout)
+    graph = json.loads(tree.stdout)
+    resolved = [m for m in graph["modules"] if m["name"] == module]
+    if (graph["status"] != "success" or len(resolved) != 1
+            or resolved[0]["source"]["kind"] != "registry"
+            or resolved[0].get("workspace_member") or resolved[0]["version"] != version):
+        raise SystemExit(f"Expected registry {module}@{version}, got {resolved!r}")
+    return consumer / ".mooncakes" / module
+
+
+def verify_install(released: Path, module: str, version: str) -> None:
+    if not released.is_dir() or released.resolve() != released.absolute():
+        raise SystemExit(f"Expected a downloaded directory at {released}")
+    manifest = (released / "moon.mod").read_text(encoding="utf-8")
+    for key, expected in (("name", module), ("version", version),
+                          ("repository", f"https://github.com/{module}")):
+        match = re.search(rf'^{key}\s*=\s*"([^"]+)"', manifest, re.M)
+        if not match or match.group(1) != expected:
+            raise SystemExit(f"Installed {key} does not match {expected}")
+
+
 def main() -> None:
+    if not __debug__:
+        raise SystemExit("Run without Python optimization; assertions are required.")
     parser = argparse.ArgumentParser()
     metadata = (ROOT / "moon.mod").read_text(encoding="utf-8")
     current_version = re.search(r'^version\s*=\s*"([^"]+)"', metadata, re.M).group(1)
@@ -57,7 +87,7 @@ test "published GeoJSON and workflow exports" {{
 '''
         (consumer / "workflow_test.mbt").write_text(test, encoding="utf-8")
     logs = work / "validation" / f"registry-{args.version}"
-    logs.mkdir(exist_ok=True)
+    logs.mkdir(parents=True, exist_ok=True)
     commands = [["moon", "update"]] + [["moon", "test", "--target", target, "--deny-warn"] for target in ("wasm", "wasm-gc", "js")]
     for index, command in enumerate(commands):
         result = subprocess.run(command, cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -65,9 +95,11 @@ test "published GeoJSON and workflow exports" {{
         print(result.stdout.strip())
         if result.returncode:
             raise SystemExit(result.returncode)
-    print(f"Verified published registry package {module}@{args.version}; no local override.")
+        if index == 0:
+            released = verify_source(consumer, module, args.version, logs)
+        elif index == 1:
+            verify_install(released, module, args.version)
     if new_workflow:
-        released = consumer / ".mooncakes" / module
         result_path = consumer / "workflow-result.json"
         command = ["node", str(released / "scripts/query_geojson.mjs"), str(released / "testdata/geojson-demo.json"), str(result_path)]
         result = subprocess.run(command, cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -78,20 +110,21 @@ test "published GeoJSON and workflow exports" {{
         assert [r["hits"] for r in report["results"] if "hits" in r] == [[102], [101,102], [101], [101,102]]
         print("Downloaded package's file workflow verified.")
         if tuple(map(int, args.version.split("."))) >= (0, 2, 1):
-            command = ["python", str(released / "scripts/check_workflow_contract.py")]
+            command = [sys.executable, str(released / "scripts/check_workflow_contract.py")]
             result = subprocess.run(command, cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             (logs / "workflow-contract.log").write_text(result.stdout, encoding="utf-8")
             assert result.returncode == 0, result.stdout
             print("Downloaded package's mixed-operation and error contracts verified.")
         if tuple(map(int, args.version.split("."))) >= (0, 3, 0):
-            for name in ("check_exact_ids", "check_atomic_edits"):
+            for name in ("check_exact_ids", "check_atomic_edits", "check_request_files"):
                 result = subprocess.run(
-                    ["python", str(released / f"scripts/{name}.py")],
+                    [sys.executable, str(released / f"scripts/{name}.py")],
                     cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 )
                 (logs / f"{name}.log").write_text(result.stdout, encoding="utf-8")
                 assert result.returncode == 0, result.stdout
                 print(result.stdout.strip())
+    print(f"Verified published registry package {module}@{args.version}; no local override.")
     print(f"Consumer workspace: {consumer}")
 
 

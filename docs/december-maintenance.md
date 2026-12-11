@@ -41,6 +41,23 @@ node scripts/query_geojson.mjs testdata/atomic-edits.json
 
 普通单项操作保持原有语义，替换或删除不存在的编号只返回 `changed=false`。批量操作则将此视为冲突。每次 `workflow.run` 从请求中的区域重建索引，版本只对当前索引有意义。跨请求持有状态应使用库对象。批次额外复制 O(n) 个索引条目和树节点，适合关联编辑，单项高频操作可继续使用原接口。该机制仅覆盖单线程内存状态，不提供并发锁、崩溃恢复、跨进程持久化或全请求回滚。
 
+## 文件接口的输入和结果
+
+请求文件采用 UTF-8 编码，顶层只有 `regions` 和 `operations`。下表列出每种操作除 `op` 之外的全部字段。请求和操作中的拼写错误、多余字段、重复键都会被拒绝。此约束不递归套用到 GeoJSON，Feature 的 `properties` 可存放自定义信息，不能指定操作目标。GeoJSON 中的 `crs` 仍按子集规则处理。
+
+| 操作 | 字段 | 语义 |
+|---|---|---|
+| query | `point`，可选布尔值 `include_boundary` | 二维点，默认计入边界 |
+| insert、replace | `regions` | 只有一个 Feature 的 FeatureCollection，目标来自 Feature.id |
+| remove | `id` | 只删除该 Int32 编号 |
+| batch | `expected_revision`、`changes` | 版本匹配后才允许提交，每项遵守同样的编辑字段约束 |
+
+例如 `{"op":"remove","id":1,"expected_revision":0}` 会被拒绝。要在版本 1 删除区域 1，请发送 `{"op":"batch","expected_revision":1,"changes":[{"op":"remove","id":1}]}`。替换时多写外层编号也会被拒绝，即使内层编号有效。升级旧调用方时请先去掉未声明字段。
+
+文件入口拒绝把结果写到输入文件本身，包括指向同一文件的硬链接。文件解码、构建或写入失败时请检查标准错误，不要把已有结果文件当作本次结果。结构合法的请求即使有操作失败，顶层也可返回 `ok=true`，请检查每项结果。JSON 语法错误、任意对象的重复键、顶层字段错误或初始集合无效时，顶层返回 `ok=false`，不执行操作。CLI 全部成功返回 0，有拒绝、索引错误或文件处理失败返回 1，参数数量错误返回 2。
+
+`python scripts/check_request_files.py` 从外部目录执行真实 CLI。测试将带内院的仓库从横坐标 0 至 8 搬到 10 至 18。错误的第二编号、错误位置的版本条件和批内第二项错误均须保留原址。合法重试后原址不再命中，新址命中，内院仍排除，院墙随边界开关变化。
+
 ## 复核入口
 
 参见[实测记录](validation/2026-12-11.md)、[同类任务与已有能力](independent-contribution.md)及[来源](provenance.md)。开发使用 AI 辅助，新增的数字、矩形和编辑序列均由本工程构造，运行库继续只依赖 MoonBit 标准库。

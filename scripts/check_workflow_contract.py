@@ -14,6 +14,8 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __debug__:
+    raise SystemExit("Run without Python optimization; the workflow checks require assertions.")
 Box = tuple[int, int, int, int]
 
 

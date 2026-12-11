@@ -32,6 +32,7 @@ jobs:
           python scripts/check_workflow_contract.py
           python scripts/check_exact_ids.py
           python scripts/check_atomic_edits.py
+          python scripts/check_request_files.py
       - name: Fixed-version package comparison
         run: python scripts/compare_packages.py
       - name: Check and build all backends
@@ -54,3 +55,5 @@ jobs:
           moon run examples/service_area --target js
       - name: README examples as an independent consumer
         run: python scripts/check_consumer.py
+      - name: Validate the packaged files and run the extracted CLI
+        run: python scripts/check_package.py

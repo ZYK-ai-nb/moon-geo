@@ -6,6 +6,12 @@
 
 **0.3.0** 修复非整数编号可能误删或替换区域的问题，新增带版本检查的原子批量编辑。使用 0.2.x 的文件接口时，请升级后再处理外部编辑请求。已受影响的数据需从可信快照或原始请求恢复，升级无法还原此前误删的记录。详见[维护说明](docs/december-maintenance.md)和[验收复现](docs/验收说明.md)。
 
+## 文件编辑的兼容性
+
+请求顶层只接受 `regions` 和 `operations`。插入或替换以 `regions` 中唯一 Feature 的 `id` 为准，不能再传操作级 `id`。只有批次可传 `expected_revision`。此前被忽略的额外工作流字段会报错，请把业务属性放入 Feature 的 `properties`。GeoJSON 扩展成员仍按[文件接口约定](docs/december-maintenance.md#文件接口的输入和结果)处理。
+
+调用 `workflow.run` 后先检查顶层 `ok`，再逐项检查 `results[i].ok`、`changed`、`revision` 和顶层 `invariant_errors`。顶层成功只表示请求处理完毕。输入文件和输出文件须不同，命令行遇到任何被拒操作将返回退出码 1。
+
 ## 本地运行
 
 在工程根目录运行：
