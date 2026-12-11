@@ -29,10 +29,71 @@ def query(x: float, y: float = 3) -> dict:
     return {"op": "query", "point": [x, y]}
 
 
+def check_identity_fields() -> None:
+    """Exercise every external identifier on a live, queryable region."""
+    regions = json.loads((ROOT / "testdata/id-regression.json").read_bytes())["regions"]
+    saved = dict(type="MoonGeoSnapshot", format_version=1, revision=1, regions=regions)
+    empty = dict(saved, regions={"type": "FeatureCollection", "features": []})
+    points = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "id": 1, "properties": {"order": 9007199254740993},
+         "geometry": {"type": "Point", "coordinates": [1, 1]}}]}
+    marker = "RAW_NUMBER"
+
+    def bad_id(collection: dict) -> dict:
+        item = deepcopy(collection)
+        item["features"][0]["id"] = marker
+        return item
+
+    restore = dict(op="restore", expected_revision=1, snapshot=empty)
+    merge = dict(op="merge", expected_revision=1, base=saved, incoming=empty)
+    assign = dict(op="join", points=points, assignment="priority", priority=[1])
+    probes = [
+        (dict(restore, snapshot=dict(saved, regions=bad_id(regions))), "feature id"),
+        (dict(restore, snapshot=dict(empty, revision=marker)), "Int32: revision"),
+        (dict(restore, snapshot=dict(empty, format_version=marker)), "Int32: format_version"),
+        (dict(restore, expected_revision=marker), "expected integer"),
+        (dict(merge, base=dict(saved, regions=bad_id(regions))), "feature id"),
+        (dict(merge, incoming=dict(empty, revision=marker)), "Int32: revision"),
+        (dict(merge, expected_revision=marker), "expected integer"),
+        (dict(assign, priority=[marker]), "expected integer"),
+        (dict(assign, points=bad_id(points)), "point id"),
+        (dict(op="export", ids=[marker], format="wkt"), "expected integer"),
+        (dict(op="replace", encoded=dict(id=marker, wkt="POLYGON ((5 0,7 0,7 2,5 2,5 0))")),
+         "expected integer"),
+    ]
+    # Insert each lexical token only after JSON encoding. Python floats would
+    # round several of these to the live ID before the CLI ever saw them.
+    cases = [(token, request, message)
+             for token in ("1.0000000000000001", "1e-400", "0.99999999999999999",
+                           "2147483647.0000001", "-2147483648.0000001")
+             for request, message in probes]
+    point = query(1, 1)
+    operations = []
+    for token, request, _ in cases:
+        encoded = json.dumps(request)
+        assert encoded.count(json.dumps(marker)) == 1
+        operations.extend([encoded.replace(json.dumps(marker), token), json.dumps(point)])
+    operations.extend(map(json.dumps, [assign, restore, point]))
+    body = '{"regions":' + json.dumps(regions) + ',"operations":[' + ",".join(operations) + ']}'
+    rows = run("identity-fields", body, 1)["results"]
+    assert len(rows) == len(operations)
+    for i, (token, request, message) in enumerate(cases):
+        error, kept = rows[2*i:2*i+2]
+        assert not error["ok"] and message in error["message"], (token, request, error)
+        assert error["revision"] == kept["revision"] == 1 and kept["hits"] == [1]
+    assigned, restored, cleared = rows[-3:]
+    feature = assigned["points"]["features"][0]
+    assert feature["moon_geo"]["assigned"] == [1] and feature["properties"]["order"] == 9007199254740993
+    assert restored["ok"] and restored["revision"] == cleared["revision"] == 2 and cleared["hits"] == []
+    print(f"Identity fields: {len(cases)} rejections with matching reasons and follow-up hits, "
+          f"valid assignment and restore; {len(rows)} operations.")
+
+
 def main():
     if not __debug__:
         raise SystemExit("Assertions are required. Run without -O.")
     STAGE.mkdir(exist_ok=True, parents=True)
+    check_identity_fields()
     source = (ROOT / "testdata/service-change.json").read_text(encoding="utf-8")
     scenario = json.loads(source)
     first = run("split", source)
