@@ -2,7 +2,19 @@
 
 纯 MoonBit 的鲁棒二维空间查询库：精确方向判定、动态 R-tree、带边界诊断的区域查询。
 
-验收复现入口见 [验收说明](docs/验收说明.md)。2026-11-23 按用户提供通知确认十一月报名初审已通过；维护版 `0.2.1` 已发布并通过独立下载验证，修复多分量边界诊断与错误原因丢失问题。初审通过与最终验收为不同阶段。
+## 十二月维护 · 0.3.0
+
+十一月报名初审通过，正式验收因非法小数编号可能误删已有区域而未通过。0.3.0 在导入、插入、替换和删除前按原始 JSON 数字验证 Int32。外部编号 `1.0000000000000001` 会被拒绝，区域 1 和版本号保持不变。
+
+新增 `RegionIndex::apply_batch` 和文件操作 `batch`。一次拆分服务区可把删除旧区和新增两个分区一起提交。版本不符、编号冲突或任一修改失败时，原区域和索引都保留。
+
+```sh
+node scripts/query_geojson.mjs testdata/atomic-edits.json
+python scripts/check_exact_ids.py
+python scripts/check_atomic_edits.py
+```
+
+第一个示例的查询依次命中 `[2]`、`[3]`、`[2,3]`、`[]`。后二项只需另装 Python 3.10+。查看[本月维护范围和原始反例](docs/december-maintenance.md)、[验收说明](docs/验收说明.md)及[可复制的库调用](README.mbt.md)。
 
 ## 十一月新增
 
@@ -32,7 +44,7 @@ revision=3 point=(3,3): area removed; candidates=0
 revision=4 distant region: hits=[102]; no fixed world extent
 ```
 
-完整使用说明及三个例子见 [README.mbt.md](README.mbt.md)。
+完整使用说明及四个例子见 [README.mbt.md](README.mbt.md)。
 
 - [功能边界与算法口径](docs/semantics.md)
 - [同类调研与差异](docs/related-work.md)
@@ -47,4 +59,4 @@ revision=4 distant region: hits=[102]; no fixed world extent
 
 模块账号：`ZYK-ai-nb/moon-geo`。代码仓库：[ZYK-ai-nb/moon-geo](https://github.com/ZYK-ai-nb/moon-geo)。
 
-本次维护、发布与下载验证进度见 [五轮维护记录](docs/validation/2026-11-23.md)。历史版本见 [0.2.0](docs/release-0.2.0.md)、[0.1.1](docs/release-0.1.1.md) 和 [0.1.0](docs/release-0.1.0.md)。
+十一月历史记录见[五轮维护记录](docs/validation/2026-11-23.md)和 [0.2.1](docs/release-0.2.1.md)。更早版本见 [0.2.0](docs/release-0.2.0.md)、[0.1.1](docs/release-0.1.1.md) 和 [0.1.0](docs/release-0.1.0.md)。

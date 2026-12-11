@@ -4,7 +4,7 @@
 
 面向地图编辑与区域归属查询的纯 MoonBit 库。重点是可靠的拓扑判定、真正可修改的 R-tree，以及可复核的边界诊断。Apache-2.0，仅使用 `moonbitlang/core`；运行时无需 Python、C 几何库、FFI 或网络服务。
 
-当前源码及已发布版本 **0.2.1**，模块为 `ZYK-ai-nb/moon-geo`。本补丁补齐 workflow 的 `component` 分量编号及错误 `message`，原 `error` 字段保留。验收入口见 [验收说明](docs/验收说明.md)，下载验证见 [0.2.1 发布记录](docs/release-0.2.1.md)；旧版见 [0.2.0 发布记录](docs/release-0.2.0.md)。以下示例可以直接从源码运行。
+**0.3.0** 修复非整数编号可能误删或替换区域的问题，新增带版本检查的原子批量编辑。使用 0.2.x 的文件接口时，请升级后再处理外部编辑请求。已受影响的数据需从可信快照或原始请求恢复，升级无法还原此前误删的记录。详见[维护说明](docs/december-maintenance.md)和[验收复现](docs/验收说明.md)。
 
 ## 本地运行
 
@@ -21,15 +21,15 @@ moon run cmd/main --target js
 
 Windows 可用 `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` 复现核心本地检查，新增文件工作流和对照命令见实施方案；日志写入 `work/validation/`。Native 运行另需本机 C 编译工具链，安装好后可加 `-IncludeNative`。当前源码验证使用 `moonc v0.10.21`、Moon CLI `0.1.20261117`；十月历史工具链和结果保留在原验证记录中。CI 使用官方 stable 工具链。
 
-安装命令：
+源码可直接运行。使用注册表时，请先确认 [Mooncakes](https://mooncakes.io/docs/ZYK-ai-nb/moon-geo) 已列出 0.3.0，再安装该版本。
 
 ```sh
-moon add ZYK-ai-nb/moon-geo@0.2.1
+moon add ZYK-ai-nb/moon-geo@0.3.0
 ```
 
-在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。新增子包为 `ZYK-ai-nb/moon-geo/geojson` 和 `ZYK-ai-nb/moon-geo/workflow`。可用 `python scripts/check_registry_consumer.py --version 0.2.1` 验证注册表消费者。
+在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。另有 `ZYK-ai-nb/moon-geo/geojson` 和 `ZYK-ai-nb/moon-geo/workflow` 两个子包。可用 `python scripts/check_registry_consumer.py --version 0.3.0` 验证下载包。
 
-下面三个片段均为测试块；复制到只有测试的包时，导入应放在 `import { "ZYK-ai-nb/moon-geo" @geo } for "test"` 中，避免普通源码包出现未使用导入。可运行 `python scripts/check_consumer.py`，在本地独立工作区编译并执行三个原始文档片段，不需要发布或登录。
+下面四个片段均为测试块。复制到只有测试的包时，导入应放在 `import { "ZYK-ai-nb/moon-geo" @geo } for "test"` 中。运行 `python scripts/check_consumer.py` 可在独立工作区编译并执行这四个片段，无需发布或登录。
 
 ## 示例 1：普通叉积丢失的方向符号
 
@@ -107,6 +107,40 @@ Guttman 二次分裂、删除下溢后的条目重插、根节点收缩均已实
 ```sh
 moon run examples/dynamic_index --target js
 ```
+
+## 示例 4　一起提交区域变更
+
+第一次尝试删除区域 7 和不存在的区域 99，整批失败，7 仍可查询。第二次把区域 7 交给新编号 8，整批只增加一个版本。
+
+```mbt nocheck
+///|
+test "replace a region identifier without losing the original on conflict" {
+  let index = @geo.RegionIndex::new()
+  let polygon = @geo.Polygon::new([
+    @geo.Point::new(0.0, 0.0), @geo.Point::new(2.0, 0.0),
+    @geo.Point::new(2.0, 2.0), @geo.Point::new(0.0, 2.0),
+  ])
+  let shape = @geo.MultiPolygon::from_polygon(polygon)
+  let point = @geo.Point::new(1.0, 1.0)
+  index.insert(7, shape)
+  let failed = try {
+    ignore(index.apply_batch([@geo.Remove(7), @geo.Remove(99)], expected_revision=1))
+    false
+  } catch {
+    @geo.ChangeRejected(1, _) => true
+    _ => false
+  }
+  assert_true(failed)
+  assert_eq(index.query_point(point).hits, [7])
+  let version = index.apply_batch(
+    [@geo.Remove(7), @geo.Insert(8, shape)], expected_revision=1,
+  )
+  assert_eq(version, 2)
+  assert_eq(index.query_point(point).hits, [8])
+}
+```
+
+文件入口也支持 `batch`。运行 `node scripts/query_geojson.mjs testdata/atomic-edits.json` 可复现一次服务区拆分。单项 `remove` 和 `replace` 遇到缺失编号仍返回 `changed=false`，批内缺失则整批失败。批次只保护当前内存索引，跨请求需由应用保存索引或重放原始请求。协议、代价和失败定位见[维护说明](docs/december-maintenance.md)。
 
 ## 精度与适用边界
 

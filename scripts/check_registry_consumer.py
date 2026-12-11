@@ -32,7 +32,9 @@ def main() -> None:
         imports += f', "{module}/geojson" @gj, "{module}/workflow" @wf, "moonbitlang/core/json"'
     (consumer / "moon.pkg").write_text('import { ' + imports + ' } for "test"\n', encoding="utf-8")
     blocks = re.findall(r"```mbt nocheck\s*(.*?)```", (ROOT / "README.mbt.md").read_text(encoding="utf-8"), re.S)
-    assert len(blocks) == 3, "expected three README examples"
+    assert len(blocks) == 4, "expected four README examples"
+    if tuple(map(int, args.version.split("."))) < (0, 3, 0):
+        blocks = blocks[:3]  # apply_batch was added in 0.3.0
     (consumer / "consumer_test.mbt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     if new_workflow:
         demo_text = (ROOT / "testdata/geojson-demo.json").read_text(encoding="utf-8")

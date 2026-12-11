@@ -19,3 +19,5 @@
 `geos_oracle_test.mbt` 的对照样本由 `scripts/generate_geos_oracle.py` 产生：固定种子的小整数坐标、503 对线段和 3 个多边形的 507 个点。通过该有限样本不代表对完整几何行为或极端浮点输入完成全面对拍。
 
 调研中阅读了 related-work 列出的仓库 README、接口或指定源码文件，未把这些项目的源码、测试数据或图片复制进本项目。不存在“改名后作为原创”的第三方移植代码。
+
+十二月的 `testdata/id-regression.json` 根据误删现象独立构造，`testdata/atomic-edits.json` 是自建服务区拆分示例。精确编号对照使用 Python 标准库 decimal，批量编辑对照使用固定种子的矩形与字典模型。二者只用于开发验证。MoonBit 实现使用 core/json 保留数字原文，未复制对照库源码。

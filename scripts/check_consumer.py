@@ -35,7 +35,7 @@ def main() -> None:
     )
     (consumer / "moon.pkg").write_text(f'import {{ "{module}" @geo }} for "test"\n', encoding="utf-8")
     blocks = re.findall(r"```mbt nocheck\s*(.*?)```", (ROOT / "README.mbt.md").read_text(encoding="utf-8"), re.S)
-    assert len(blocks) == 3, "expected exactly three README examples"
+    assert len(blocks) == 4, "expected four README examples including apply_batch"
     (consumer / "readme_examples_test.mbt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     logs = work / "validation"
     logs.mkdir(exist_ok=True)
@@ -46,7 +46,7 @@ def main() -> None:
         print(f"consumer {backend}: {result.stdout.strip()}")
         if result.returncode:
             raise SystemExit(result.returncode)
-    print("README consumer checks passed; three snippets on three backends.")
+    print("README consumer checks passed; four snippets on three backends.")
 
 
 if __name__ == "__main__":

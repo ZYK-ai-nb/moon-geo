@@ -14,7 +14,13 @@
 
 GeoJSON、动态 R-tree、孔洞与鲁棒谓词均不作为 MoonGeo 独有能力申报。前三项的固定输入、适配代码、观察结果和限制见 [同任务实测](package-comparison.md)。
 
-## 本期实际新增
+## 十二月维护增量
+
+本月修复 JSON 非整数编号误删，增加受版本约束的一组区域修改。应用可在同一内存索引上把删除旧区和插入两个新区一起提交，任一失败仍能查询原区域。[维护说明](december-maintenance.md)给出可执行输入、失败语义和复杂度。
+
+2026-12-11 复核 [MoonGeoKit](https://github.com/cn-xjr/moongeokit/tree/0300c9cd7600c255011ddae96c9f7d929679e18a)、[rbush](https://github.com/tc-adventureking/moon-rbush/blob/46709828c09d67e129ed19a88fdf5cae156c9d10/pkg.generated.mbti)、[moon-geometry](https://github.com/walkzzz/moon-geometry/blob/2b59b8b953ecf8764ef6009dc2f7697f2eec539a/pkg.generated.mbti) 和 [MoonSTRtree](https://github.com/LING71671/MoonSTRtree/tree/d6846408c09244c23da43078389fb29cc72018c9) 的已提交接口，检索 `apply_batch`、`expected_revision`、`rollback`、`snapshot` 等名称。rbush 已有批量加载和快照恢复，moon-geometry 已有点数组的批量变换。这里比较的是带版本条件的区域增删替换与失败后的点归属。接口名称检索不能排除其他等效方案，也没有据此推断独占性或速度优势。下表所述实测仍限十一月固定版本。
+
+## 十一月实际新增
 
 十月发布的 0.1.1 已有几何核心和动态 R-tree，不重复计为十一月新增。十一月新增内容是可复用的数据调用链及其状态契约。
 
@@ -31,6 +37,6 @@ GeoJSON、动态 R-tree、孔洞与鲁棒谓词均不作为 MoonGeo 独有能力
 
 本次实测说明其他方案也能完成共同任务。采用理由应由上述具体契约与集成需求支撑，不能仅以接口封装或文件入口判定生态差异充分。项目仍缺真实客户采用与可信耗时对比，不作整体性能排名。最终生态价值由审核组结合实现与任务评估。
 
-2026-11-23 用户提供的通知确认本项目十一月报名初审已通过，现进入验收维护。项目本身已有十月公开版本与申报历史，十一月沿用同一仓库、账号和真实提交；不以改名、换仓库或重新计算旧代码规避历史。月度审核、项目验收和季度入围为不同阶段，不能用包发布或 CI 通过替代官方结果。
+十一月报名初审通过，正式验收未通过。十二月沿用原仓库与提交历史，十月和十一月的成果不重复计入本期。
 
 复现命令为 `python scripts/compare_packages.py` 和 `python scripts/check_geojson_workflow.py`。前者需网络和当前 MoonBit 工具链，后者需开发依赖 Shapely。运行库仅依赖 MoonBit 标准库。数据来源、算法依据、AI 参与和许可见 [provenance](provenance.md)，对照项目源码未复制到产品实现中。
