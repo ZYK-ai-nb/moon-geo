@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-from check_consumer import guide_examples
+from check_consumer import guide_examples, write_id_replay
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -71,6 +71,7 @@ def main() -> None:
         blocks = blocks[:3]  # apply_batch was added in 0.3.0
     else:
         blocks.extend(guide_examples())
+        write_id_replay(consumer)
     (consumer / "consumer_test.mbt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     if new_workflow:
         demo_text = (ROOT / "testdata/geojson-demo.json").read_text(encoding="utf-8")

@@ -1,6 +1,7 @@
 """Test the README snippets from an isolated local consumer; never publish."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,48 @@ def guide_examples() -> list[str]:
             raise SystemExit(f"Expected {count} usable examples in {name}, found {len(tests)}")
         blocks.extend(tests)
     return blocks
+
+
+def write_id_replay(consumer: Path) -> None:
+    """Send the original numeric spellings to the public MoonBit interface."""
+    request = (ROOT / "testdata/id-regression.json").read_text(encoding="utf-8")
+    token = "1.0000000000000001"
+    if request.count(token) != 1:
+        raise ValueError("The regression fixture must contain the original decimal exactly once")
+    # Quote entire request strings for MoonBit. Parsing the request in Python
+    # would lose the last digit before the library ever received the input.
+    control = request.replace(token, "100e-2")
+    source = f'''///|
+test "an exact integer deletes only its own region; a rounded alias is rejected" {{
+  let invalid = {json.dumps(request)}
+  let valid = {json.dumps(control)}
+  for (accepted, input) in [(false, invalid), (true, valid)] {{
+    let doc = @json.parse(@wf.run(input))
+    guard doc is Object(report) &&
+      report.get("results") is Some(Array([Object(before), Object(edit), Object(after)])) else {{
+      fail("missing ordered results")
+    }}
+    let rev = if accepted {{ 2 }} else {{ 1 }}
+    let expected : Array[Int32] = if accepted {{ [] }} else {{ [1] }}
+    assert_eq(report.get("ok"), Some(Json(true)))
+    assert_true(report.get("invariant_errors") is Some(Array([])))
+    assert_eq(before.get("hits"), Some(Json([1])))
+    assert_eq(before.get("revision"), Some(Json(1)))
+    assert_eq(edit.get("ok"), Some(Json(accepted)))
+    if accepted {{
+      assert_eq(edit.get("changed"), Some(Json(true)))
+    }} else {{
+      assert_eq(edit.get("message"), Some(Json("expected integer")))
+    }}
+    assert_eq(edit.get("revision"), Some(Json(rev)))
+    assert_eq(after.get("ok"), Some(Json(true)))
+    assert_eq(after.get("hits"), Some(Json(expected)))
+    assert_eq(after.get("revision"), Some(Json(rev)))
+    assert_eq(report.get("revision"), Some(Json(rev)))
+  }}
+}}
+'''
+    (consumer / "id_replay_test.mbt").write_text(source, encoding="utf-8")
 
 
 def main() -> None:
@@ -49,7 +92,9 @@ def main() -> None:
     )
     (consumer / "moon.pkg").write_text(
         f'import {{ "{module}" @geo, "{module}/geojson" @gj, "{module}/interchange" @io, '
-        f'"{module}/spatialjoin" @join }} for "test"\n', encoding="utf-8")
+        f'"{module}/spatialjoin" @join, "{module}/workflow" @wf, "moonbitlang/core/json" }} for "test"\n',
+        encoding="utf-8")
+    write_id_replay(consumer)
     blocks = re.findall(r"```mbt nocheck\s*(.*?)```", (ROOT / "README.mbt.md").read_text(encoding="utf-8"), re.S)
     assert len(blocks) == 4, "expected four README examples including apply_batch"
     blocks.extend(guide_examples())
@@ -63,7 +108,7 @@ def main() -> None:
         print(f"consumer {backend}: {result.stdout.strip()}")
         if result.returncode:
             raise SystemExit(result.returncode)
-    print(f"Consumer checks passed; {len(blocks)} README and guide examples on three backends.")
+    print(f"Consumer checks passed: {len(blocks)} examples and the ID replay on three backends.")
 
 
 if __name__ == "__main__":

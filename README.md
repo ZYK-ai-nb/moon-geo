@@ -2,7 +2,23 @@
 
 用 MoonBit 维护二维区域，查询一个点属于哪些区，或一条路线在哪些区内经过。支持带孔多边形、多面区域和可更新的 R-tree。运行库只依赖 MoonBit 标准库，使用 Apache-2.0 许可证。
 
-**离线使用**　有 MoonBit 工具链时运行 `python scripts/build_portable.py`，得到 `work/moon-geo-node.zip`。将它解压到另一台只装有 Node.js 22 或更新版的电脑，进入解压目录运行 `node scripts/query_geojson.mjs testdata/service-change.json areas.json`。无需安装编译器或访问包注册表。下方源码命令使用同一个文件读取入口。
+**安装**　在使用方工程运行 `moon add ZYK-ai-nb/moon-geo@0.3.0`，再按[库调用示例](README.mbt.md)导入。处理外部区域编号时，请保留原始 JSON 文本。若上游先把 `1.0000000000000001` 转成浮点数再序列化，接收端只能看到 `1`。
+
+## 先复现一次误删
+
+在本仓库根目录分别运行以下命令。第一条需要 MoonBit 和 Node.js，第二条需要 MoonBit 和 Python 3.10+。
+
+```sh
+node scripts/query_geojson.mjs testdata/id-regression.json
+python scripts/check_consumer.py
+```
+
+1. 第一条故意请求删除非法编号，预期退出码 **1**。顶层 `ok=true` 说明请求已执行。中间的 `results[1].ok=false` 表示删除遭拒。首尾查询都应命中 `[1]`，版本保持 1。
+2. 第二条在独立工程调用 `workflow.run`，分别用原始输入和合法的 `100e-2` 做对照。后者应成功删除区域 1，再查为空，版本变为 2。Wasm、Wasm-GC 和 JS 都应通过，退出码 **0**。验证已发布的库可在此仓库运行 `python scripts/check_registry_consumer.py --version 0.3.0`。
+
+## 离线演示
+
+用 MoonBit、Node.js 和 Python 运行 `python scripts/build_portable.py`，得到 `work/moon-geo-node.zip`。将它解压到另一台只装有 Node.js 22 或更新版的电脑，进入解压目录运行 `node scripts/query_geojson.mjs testdata/service-change.json areas.json`。无需安装编译器或访问包注册表。下方源码命令使用同一个文件读取入口。
 
 ## 在提交改动前看清影响
 
