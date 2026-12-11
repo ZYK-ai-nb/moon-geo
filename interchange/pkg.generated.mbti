@@ -1,0 +1,118 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ZYK-ai-nb/moon-geo/interchange"
+
+import {
+  "ZYK-ai-nb/moon-geo",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn collection(GeometryKind, Array[Geometry]) -> Geometry raise CodecError
+
+pub fn empty(GeometryKind) -> Geometry
+
+pub fn from_line(Array[@moon-geo.Point]) -> Geometry raise CodecError
+
+pub fn from_point(@moon-geo.Point) -> Geometry
+
+pub fn from_polygon(@moon-geo.Polygon) -> Geometry
+
+pub fn from_region(@moon-geo.MultiPolygon) -> Geometry
+
+pub fn parse_ewkb(Bytes) -> ReferencedGeometry raise CodecError
+
+pub fn parse_ewkt(String) -> ReferencedGeometry raise CodecError
+
+pub fn parse_hex_ewkb(String) -> ReferencedGeometry raise CodecError
+
+pub fn parse_hex_wkb(String) -> Geometry raise CodecError
+
+pub fn parse_region_rows(String, format~ : RowFormat) -> RegionRows raise RowError
+
+pub fn parse_wkb(Bytes) -> Geometry raise CodecError
+
+pub fn parse_wkt(String) -> Geometry raise CodecError
+
+pub fn referenced(Geometry, srid~ : Int32) -> ReferencedGeometry raise CodecError
+
+pub fn region_rows(Array[(Int32, Geometry)]) -> RegionRows raise RowError
+
+pub fn to_ewkb(ReferencedGeometry, big_endian? : Bool) -> Bytes raise CodecError
+
+pub fn to_ewkt(ReferencedGeometry) -> String raise CodecError
+
+pub fn to_hex_ewkb(ReferencedGeometry, big_endian? : Bool) -> String raise CodecError
+
+pub fn to_hex_wkb(Geometry, big_endian? : Bool) -> String raise CodecError
+
+pub fn to_wkb(Geometry, big_endian? : Bool) -> Bytes raise CodecError
+
+pub fn to_wkt(Geometry) -> String raise CodecError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror CodecError {
+  InvalidGeometry(String)
+}
+pub fn CodecError::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) suberror RowError {
+  InvalidTable(String)
+  InvalidRow(Int32, String)
+  StaleRevision(Int32, Int32)
+  RejectedRow(Int32, Int32, String)
+}
+
+// Types and methods
+type Geometry
+pub fn Geometry::as_line(Self) -> Array[@moon-geo.Point] raise CodecError
+pub fn Geometry::as_point(Self) -> @moon-geo.Point raise CodecError
+pub fn Geometry::as_polygon(Self) -> @moon-geo.Polygon raise CodecError
+pub fn Geometry::as_region(Self) -> @moon-geo.MultiPolygon raise CodecError
+pub fn Geometry::is_empty(Self) -> Bool
+pub fn Geometry::kind(Self) -> GeometryKind
+pub fn Geometry::members(Self) -> Array[Self]
+pub fn Geometry::wkb_size(Self) -> Int32 raise CodecError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GeometryKind {
+  Point
+  LineString
+  Polygon
+  MultiPoint
+  MultiLineString
+  MultiPolygon
+  GeometryCollection
+}
+pub fn GeometryKind::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImportMode {
+  InsertOnly
+  ReplaceOnly
+}
+
+type ReferencedGeometry
+pub fn ReferencedGeometry::as_region(Self, expected_srid~ : Int32) -> @moon-geo.MultiPolygon raise CodecError
+pub fn ReferencedGeometry::geometry(Self, expected_srid~ : Int32) -> Geometry raise CodecError
+pub fn ReferencedGeometry::srid(Self) -> Int32
+
+type RegionRows
+pub fn RegionRows::apply(Self, @moon-geo.RegionIndex, mode~ : ImportMode, expected_revision~ : Int32) -> Int32 raise RowError
+pub fn RegionRows::build_index(Self, capacity? : Int32) -> @moon-geo.RegionIndex raise RowError
+pub fn RegionRows::changes(Self, mode~ : ImportMode) -> Array[@moon-geo.RegionChange]
+pub fn RegionRows::encode(Self, format~ : RowFormat) -> String raise RowError
+pub fn RegionRows::entries(Self) -> Array[(Int32, Geometry)]
+pub fn RegionRows::find(Self, Int32) -> @moon-geo.MultiPolygon?
+pub fn RegionRows::length(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum RowFormat {
+  Wkt
+  HexWkb
+}
+
+// Type aliases
+
+// Traits

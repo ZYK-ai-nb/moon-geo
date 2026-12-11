@@ -1,0 +1,5 @@
+import {
+  "ZYK-ai-nb/moon-geo" @geo,
+  "ZYK-ai-nb/moon-geo/internal/jsonint",
+  "moonbitlang/core/json",
+}

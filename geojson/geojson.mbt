@@ -145,6 +145,15 @@ pub fn parse_feature_collection(
   ) catch {
     _ => raise InvalidGeoJson("invalid JSON or duplicate object keys")
   }
+  parse_document(document)
+}
+
+///|
+// A nested document must come from the same lossless JSON parser as a
+// standalone collection. Never pass an ID through Double coercion.
+fn parse_document(
+  document : Json,
+) -> Array[(Int32, @geo.MultiPolygon)] raise GeoJsonError {
   let fields = object(document)
   require_type(fields, "FeatureCollection")
   let features = array(field(fields, "features"))

@@ -1,0 +1,89 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "ZYK-ai-nb/moon-geo/spatialjoin"
+
+import {
+  "ZYK-ai-nb/moon-geo",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn allocate(@moon-geo.RegionIndex, Array[Sample], assignment? : Assignment, include_boundary? : Bool, rule? : @moon-geo.FillRule) -> JoinReport raise JoinError
+
+pub fn join_features(@moon-geo.RegionIndex, String, weight_property? : String, assignment? : Assignment, include_boundary? : Bool, rule? : @moon-geo.FillRule) -> JoinedFeatures raise JoinError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror JoinError {
+  InvalidSample(Int32, String)
+  InvalidPointCollection(String)
+  InvalidPriority(String)
+  WeightOverflow
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Allocation {
+  sample : Sample
+  disposition : Disposition
+  hits : Array[Int32]
+  assigned : Array[Int32]
+  boundaries : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Assignment {
+  AllMatches
+  UniqueOnly
+  Priority(Array[Int32])
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Disposition {
+  Unmatched
+  Assigned
+  Multiple
+  Resolved
+  Ambiguous
+}
+pub fn Disposition::label(Self) -> String
+
+#derive(@debug.Debug)
+pub(all) struct JoinReport {
+  revision : Int32
+  rows : Array[Allocation]
+  totals : Array[RegionTotal]
+  input_weight : Double
+  unassigned_weight : Double
+  unmatched : Int32
+  ambiguous : Int32
+  overlapping : Int32
+  candidates : Int64
+  entries_tested : Int64
+  nodes_visited : Int64
+}
+pub fn JoinReport::summary(Self) -> @json.Json
+
+pub struct JoinedFeatures {
+  report : JoinReport
+  collection : @json.Json
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegionTotal {
+  id : Int32
+  count : Int32
+  boundary_count : Int32
+  weight : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Sample {
+  id : Int32
+  point : @moon-geo.Point
+  weight : Double
+}
+
+// Type aliases
+
+// Traits

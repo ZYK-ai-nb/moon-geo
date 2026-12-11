@@ -42,6 +42,23 @@ pub suberror GeoError {
 }
 pub fn GeoError::to_repr(Self) -> @debug.Repr
 
+#derive(@debug.Debug)
+pub(all) suberror RevisionError {
+  InvalidSnapshot(String)
+  StaleRevision(Int32, Int32)
+  SourceMismatch(Int32)
+  EditFailure(String)
+  NoUndo
+  NoRedo
+  InvalidHistoryLimit(Int32)
+  MergeConflict(Array[Int32])
+}
+
+#derive(@debug.Debug)
+pub(all) suberror SpatialQueryError {
+  InvalidSpatialQuery(String)
+}
+
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) enum ArithmeticPath {
@@ -56,6 +73,7 @@ pub fn ArithmeticPath::to_repr(Self) -> @debug.Repr
 type BBox
 pub fn BBox::area(Self) -> Double
 pub fn BBox::contains(Self, Point) -> Bool
+pub fn BBox::distance_to_point(Self, Point) -> Double
 pub fn BBox::equal(Self, Self) -> Bool
 pub fn BBox::intersects(Self, Self) -> Bool
 pub fn BBox::max_x(Self) -> Double
@@ -78,6 +96,36 @@ pub fn BoundaryWitness::not_equal(Self, Self) -> Bool
 pub fn BoundaryWitness::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) enum ContactKind {
+  Crossing
+  SharedEdge
+  Touching
+  QueryVertexInside
+  RegionVertexInside
+  InteriorPassage
+}
+pub fn ContactKind::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CorridorHit {
+  id : Int32
+  part : Int32
+  component : Int32
+  distance : Double
+  kind : ContactKind?
+  boundary : BoundaryWitness?
+}
+
+#derive(@debug.Debug)
+pub(all) struct CorridorReport {
+  revision : Int32
+  nodes_visited : Int32
+  entries_tested : Int32
+  candidates : Int32
+  hits : Array[CorridorHit]
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) enum FillRule {
   EvenOdd
   NonZero
@@ -85,6 +133,23 @@ pub(all) enum FillRule {
 pub fn FillRule::equal(Self, Self) -> Bool
 pub fn FillRule::not_equal(Self, Self) -> Bool
 pub fn FillRule::to_repr(Self) -> @debug.Repr
+
+type ImpactPlan
+pub fn ImpactPlan::evaluate(Self, Array[Point], include_boundary? : Bool, rule? : FillRule) -> ImpactReport
+pub fn ImpactPlan::new(RegionSnapshot, RegionSnapshot, capacity? : Int32) -> Self raise RevisionError
+
+#derive(@debug.Debug)
+pub(all) struct ImpactReport {
+  before_revision : Int32
+  after_revision : Int32
+  points_tested : Int32
+  points_refined : Int32
+  candidates : Int32
+  entries_tested : Int32
+  nodes_visited : Int32
+  changes : Array[PointImpact]
+}
+pub fn ImpactReport::by_region(Self) -> Array[RegionImpact]
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Location {
@@ -105,13 +170,60 @@ pub fn LocationReport::equal(Self, Self) -> Bool
 pub fn LocationReport::not_equal(Self, Self) -> Bool
 pub fn LocationReport::to_repr(Self) -> @debug.Repr
 
+#derive(Eq, @debug.Debug)
+pub(all) enum MergeReason {
+  ConcurrentCreation
+  ConcurrentReplacement
+  DeletedByCurrent
+  DeletedByProposal
+}
+
+pub(all) enum MergeResolution {
+  KeepCurrent
+  TakeProposed
+  ChooseShape(MultiPolygon)
+  ChooseDeletion
+}
+
 #derive(@debug.Debug)
 type MultiPolygon
 pub fn MultiPolygon::bounds(Self) -> BBox?
+pub fn MultiPolygon::distance_to_point(Self, Point) -> Double?
 pub fn MultiPolygon::from_polygon(Polygon) -> Self
 pub fn MultiPolygon::new(Array[Polygon]) -> Self raise GeoError
 pub fn MultiPolygon::polygons(Self) -> Array[Polygon]
 pub fn MultiPolygon::to_repr(Self) -> @debug.Repr
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NearestBox {
+  entry : SpatialEntry
+  distance : Double
+}
+
+#derive(@debug.Debug)
+pub(all) struct NearestBoxReport {
+  nodes_visited : Int32
+  entries_tested : Int32
+  hits : Array[NearestBox]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NearestRegion {
+  id : Int32
+  distance : Double
+  location : Location
+  component : Int32
+  boundary : BoundaryWitness?
+}
+
+#derive(@debug.Debug)
+pub(all) struct NearestReport {
+  revision : Int32
+  nodes_visited : Int32
+  entries_tested : Int32
+  candidates : Int32
+  hits : Array[NearestRegion]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Orientation {
@@ -133,6 +245,28 @@ pub fn OrientationReport::not_equal(Self, Self) -> Bool
 pub fn OrientationReport::to_repr(Self) -> @debug.Repr
 
 #derive(Eq, @debug.Debug)
+pub(all) struct PathSpan {
+  id : Int32
+  part : Int32
+  component : Int32
+  start_fraction : Double
+  end_fraction : Double
+  location : Location
+  isolated : Bool
+  start_boundary : BoundaryWitness?
+  end_boundary : BoundaryWitness?
+}
+
+#derive(@debug.Debug)
+pub(all) struct PathTraceReport {
+  revision : Int32
+  nodes_visited : Int32
+  entries_tested : Int32
+  candidates : Int32
+  spans : Array[PathSpan]
+}
+
+#derive(Eq, @debug.Debug)
 type Point
 pub fn Point::equal(Self, Self) -> Bool
 pub fn Point::new(Double, Double) -> Self raise GeoError
@@ -141,12 +275,26 @@ pub fn Point::to_repr(Self) -> @debug.Repr
 pub fn Point::x(Self) -> Double
 pub fn Point::y(Self) -> Double
 
+#derive(Eq, @debug.Debug)
+pub(all) struct PointImpact {
+  sample : Int32
+  point : Point
+  before : Array[Int32]
+  after : Array[Int32]
+  added : Array[Int32]
+  removed : Array[Int32]
+  transitions : Array[RegionTransition]
+}
+
 #derive(@debug.Debug)
 type Polygon
 pub fn Polygon::area(Self) -> Double
 pub fn Polygon::bounds(Self) -> BBox
 pub fn Polygon::centroid(Self) -> Point?
+pub fn Polygon::distance_to_point(Self, Point) -> Double
 pub fn Polygon::holes(Self) -> Array[Array[Point]]
+pub fn Polygon::intersects_polygon(Self, Self) -> Bool
+pub fn Polygon::intersects_segment(Self, Segment) -> Bool
 pub fn Polygon::locate(Self, Point, rule? : FillRule) -> LocationReport
 pub fn Polygon::new(Array[Point], holes? : Array[Array[Point]]) -> Self raise GeoError
 pub fn Polygon::shell(Self) -> Array[Point]
@@ -155,6 +303,7 @@ pub fn Polygon::to_repr(Self) -> @debug.Repr
 type RTree
 pub fn RTree::insert(Self, Int32, BBox) -> Unit raise GeoError
 pub fn RTree::length(Self) -> Int32
+pub fn RTree::nearest_boxes(Self, Point, Int32, max_distance? : Double) -> NearestBoxReport raise SpatialQueryError
 pub fn RTree::new(capacity? : Int32) -> Self raise GeoError
 pub fn RTree::query(Self, BBox) -> RangeReport
 pub fn RTree::remove(Self, Int32) -> Bool
@@ -176,6 +325,15 @@ pub(all) enum RegionChange {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct RegionContact {
+  id : Int32
+  component : Int32
+  part : Int32
+  kind : ContactKind
+  boundary : BoundaryWitness?
+}
+
+#derive(Eq, @debug.Debug)
 pub(all) struct RegionDecision {
   id : Int32
   location : Location
@@ -186,18 +344,121 @@ pub fn RegionDecision::equal(Self, Self) -> Bool
 pub fn RegionDecision::not_equal(Self, Self) -> Bool
 pub fn RegionDecision::to_repr(Self) -> @debug.Repr
 
+pub(all) enum RegionDelta {
+  Created(Int32, MultiPolygon)
+  Deleted(Int32, MultiPolygon)
+  Updated(Int32, MultiPolygon, MultiPolygon)
+}
+pub fn RegionDelta::after(Self) -> MultiPolygon?
+pub fn RegionDelta::before(Self) -> MultiPolygon?
+pub fn RegionDelta::id(Self) -> Int32
+pub fn RegionDelta::inverse(Self) -> Self
+
+type RegionHistory
+pub fn RegionHistory::apply_batch(Self, Array[RegionChange], expected_revision~ : Int32) -> Int32 raise RevisionError
+pub fn RegionHistory::apply_patch(Self, RegionPatch, expected_revision~ : Int32) -> Int32 raise RevisionError
+pub fn RegionHistory::checkout(Self) -> RegionIndex
+pub fn RegionHistory::forget(Self) -> Unit
+pub fn RegionHistory::new(RegionIndex, limit? : Int32) -> Self raise RevisionError
+pub fn RegionHistory::preview_redo(Self, expected_revision~ : Int32, steps? : Int32) -> RegionSnapshot raise RevisionError
+pub fn RegionHistory::preview_undo(Self, expected_revision~ : Int32, steps? : Int32) -> RegionSnapshot raise RevisionError
+pub fn RegionHistory::query_point(Self, Point, include_boundary? : Bool, rule? : FillRule) -> RegionQueryReport
+pub fn RegionHistory::redo(Self, expected_revision~ : Int32, steps? : Int32) -> Int32 raise RevisionError
+pub fn RegionHistory::redo_count(Self) -> Int32
+pub fn RegionHistory::redo_record(Self, offset? : Int32) -> Array[RegionDelta]?
+pub fn RegionHistory::restore(Self, RegionSnapshot, expected_revision~ : Int32) -> Int32 raise RevisionError
+pub fn RegionHistory::revision(Self) -> Int32
+pub fn RegionHistory::snapshot(Self) -> RegionSnapshot
+pub fn RegionHistory::undo(Self, expected_revision~ : Int32, steps? : Int32) -> Int32 raise RevisionError
+pub fn RegionHistory::undo_count(Self) -> Int32
+pub fn RegionHistory::undo_record(Self, offset? : Int32) -> Array[RegionDelta]?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegionImpact {
+  id : Int32
+  gained : Array[Int32]
+  lost : Array[Int32]
+  boundary_changes : Array[Int32]
+  changed_samples : Array[Int32]
+}
+
 type RegionIndex
 pub fn RegionIndex::apply_batch(Self, Array[RegionChange], expected_revision~ : Int32) -> Int32 raise BatchError
+pub fn RegionIndex::apply_patch(Self, RegionPatch, expected_revision~ : Int32) -> Int32 raise RevisionError
+pub fn RegionIndex::get_region(Self, Int32) -> MultiPolygon?
+pub fn RegionIndex::ids(Self) -> Array[Int32]
 pub fn RegionIndex::insert(Self, Int32, MultiPolygon) -> Unit raise GeoError
 pub fn RegionIndex::insert_polygon(Self, Int32, Polygon) -> Unit raise GeoError
+pub fn RegionIndex::intersecting_pairs(Self) -> RegionJoinReport
+pub fn RegionIndex::join_regions(Self, Self) -> RegionJoinReport
 pub fn RegionIndex::length(Self) -> Int32
+pub fn RegionIndex::nearest(Self, Point, Int32, max_distance? : Double) -> NearestReport raise SpatialQueryError
 pub fn RegionIndex::new(capacity? : Int32) -> Self raise GeoError
+pub fn RegionIndex::preview_batch(Self, Array[RegionChange], expected_revision~ : Int32) -> RegionPatch raise RevisionError
+pub fn RegionIndex::query_box(Self, BBox) -> SpatialQueryReport
+pub fn RegionIndex::query_corridor(Self, Array[Point], Double) -> CorridorReport raise SpatialQueryError
+pub fn RegionIndex::query_path(Self, Array[Point]) -> SpatialQueryReport raise SpatialQueryError
 pub fn RegionIndex::query_point(Self, Point, include_boundary? : Bool, rule? : FillRule) -> RegionQueryReport
+pub fn RegionIndex::query_segment(Self, Segment) -> SpatialQueryReport
+pub fn RegionIndex::query_shape(Self, MultiPolygon) -> SpatialQueryReport
 pub fn RegionIndex::remove(Self, Int32) -> Bool
 pub fn RegionIndex::replace(Self, Int32, MultiPolygon) -> Bool raise GeoError
+pub fn RegionIndex::restore(Self, RegionSnapshot, expected_revision~ : Int32) -> Int32 raise RevisionError
 pub fn RegionIndex::revision(Self) -> Int32
+pub fn RegionIndex::snapshot(Self) -> RegionSnapshot
 pub fn RegionIndex::stats(Self) -> TreeStats
+pub fn RegionIndex::trace_path(Self, Array[Point]) -> PathTraceReport raise SpatialQueryError
 pub fn RegionIndex::validate(Self) -> Array[String]
+pub fn RegionIndex::within_radius(Self, Point, Double) -> NearestReport raise SpatialQueryError
+
+#derive(@debug.Debug)
+pub(all) struct RegionJoinReport {
+  left_revision : Int32
+  right_revision : Int32
+  node_pairs_visited : Int32
+  entry_pairs_tested : Int32
+  candidates : Int32
+  pairs : Array[RegionPair]
+}
+
+#derive(@debug.Debug)
+pub(all) struct RegionMergeConflict {
+  id : Int32
+  reason : MergeReason
+  base : MultiPolygon?
+  current : MultiPolygon?
+  proposed : MultiPolygon?
+}
+
+type RegionMergePlan
+pub fn RegionMergePlan::conflicts(Self) -> Array[RegionMergeConflict]
+pub fn RegionMergePlan::new(RegionPatch, RegionSnapshot) -> Self
+pub fn RegionMergePlan::resolve(Self, Array[(Int32, MergeResolution)]) -> RegionPatch raise RevisionError
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegionPair {
+  left_id : Int32
+  right_id : Int32
+  left_component : Int32
+  right_component : Int32
+  kind : ContactKind
+  left_boundary : BoundaryWitness?
+}
+
+type RegionPatch
+pub fn RegionPatch::changes(Self) -> Array[RegionChange]
+pub fn RegionPatch::compose(Self, Self) -> Self raise RevisionError
+pub fn RegionPatch::conflicts(Self, RegionSnapshot) -> Array[Int32]
+pub fn RegionPatch::deltas(Self) -> Array[RegionDelta]
+pub fn RegionPatch::inserted(Self) -> Array[Int32]
+pub fn RegionPatch::inverse(Self) -> Self
+pub fn RegionPatch::length(Self) -> Int32
+pub fn RegionPatch::rebase(Self, RegionSnapshot) -> Self raise RevisionError
+pub fn RegionPatch::removed(Self) -> Array[Int32]
+pub fn RegionPatch::replaced(Self) -> Array[Int32]
+pub fn RegionPatch::select(Self, Array[Int32]) -> Self raise RevisionError
+pub fn RegionPatch::source(Self) -> RegionSnapshot
+pub fn RegionPatch::target(Self) -> RegionSnapshot
 
 #derive(@debug.Debug)
 pub(all) struct RegionQueryReport {
@@ -209,6 +470,25 @@ pub(all) struct RegionQueryReport {
   decisions : Array[RegionDecision]
 }
 pub fn RegionQueryReport::to_repr(Self) -> @debug.Repr
+
+type RegionSnapshot
+pub fn RegionSnapshot::build_index(Self, capacity? : Int32) -> RegionIndex raise RevisionError
+pub fn RegionSnapshot::diff(Self, Self) -> RegionPatch
+pub fn RegionSnapshot::entries(Self) -> Array[(Int32, MultiPolygon)]
+pub fn RegionSnapshot::get_region(Self, Int32) -> MultiPolygon?
+pub fn RegionSnapshot::ids(Self) -> Array[Int32]
+pub fn RegionSnapshot::impact(Self, Self, Array[Point], include_boundary? : Bool, rule? : FillRule) -> ImpactReport raise RevisionError
+pub fn RegionSnapshot::length(Self) -> Int32
+pub fn RegionSnapshot::new(Array[(Int32, MultiPolygon)], revision~ : Int32) -> Self raise RevisionError
+pub fn RegionSnapshot::revision(Self) -> Int32
+pub fn RegionSnapshot::same_content(Self, Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RegionTransition {
+  id : Int32
+  before : RegionDecision?
+  after : RegionDecision?
+}
 
 #derive(Eq, @debug.Debug)
 type Segment
@@ -238,6 +518,16 @@ pub(all) struct SpatialEntry {
 pub fn SpatialEntry::equal(Self, Self) -> Bool
 pub fn SpatialEntry::not_equal(Self, Self) -> Bool
 pub fn SpatialEntry::to_repr(Self) -> @debug.Repr
+
+#derive(@debug.Debug)
+pub(all) struct SpatialQueryReport {
+  revision : Int32
+  nodes_visited : Int32
+  entries_tested : Int32
+  candidates : Int32
+  hits : Array[Int32]
+  contacts : Array[RegionContact]
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct TreeStats {

@@ -4,12 +4,23 @@ package "ZYK-ai-nb/moon-geo/geojson"
 import {
   "ZYK-ai-nb/moon-geo",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
 pub fn build_index(String, capacity? : Int32) -> @moon-geo.RegionIndex raise GeoJsonError
 
+pub fn check_extent(@moon-geo.MultiPolygon) -> Unit raise GeoJsonError
+
+pub fn feature_collection(@moon-geo.RegionSnapshot, normalize? : Bool) -> @json.Json raise GeoJsonError
+
+pub fn geometry_json(@moon-geo.MultiPolygon, normalize? : Bool) -> @json.Json raise GeoJsonError
+
 pub fn parse_feature_collection(String) -> Array[(Int32, @moon-geo.MultiPolygon)] raise GeoJsonError
+
+pub fn read_snapshot(String) -> @moon-geo.RegionSnapshot raise GeoJsonError
+
+pub fn snapshot_json(@moon-geo.RegionSnapshot) -> @json.Json raise GeoJsonError
 
 // Errors
 #derive(@debug.Debug)
