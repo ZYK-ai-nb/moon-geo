@@ -8,7 +8,7 @@ pub(all) enum RegionChange {
 
 ///|
 #derive(Debug)
-pub suberror BatchError {
+pub(all) suberror BatchError {
   RevisionConflict(Int32, Int32)
   InvalidBatch(String)
   ChangeRejected(Int32, String)

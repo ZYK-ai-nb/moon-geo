@@ -81,6 +81,15 @@ test "published GeoJSON and workflow exports" {{
             (logs / "workflow-contract.log").write_text(result.stdout, encoding="utf-8")
             assert result.returncode == 0, result.stdout
             print("Downloaded package's mixed-operation and error contracts verified.")
+        if tuple(map(int, args.version.split("."))) >= (0, 3, 0):
+            for name in ("check_exact_ids", "check_atomic_edits"):
+                result = subprocess.run(
+                    ["python", str(released / f"scripts/{name}.py")],
+                    cwd=consumer, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                )
+                (logs / f"{name}.log").write_text(result.stdout, encoding="utf-8")
+                assert result.returncode == 0, result.stdout
+                print(result.stdout.strip())
     print(f"Consumer workspace: {consumer}")
 
 

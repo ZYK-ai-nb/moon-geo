@@ -24,7 +24,7 @@ pub fn signed_area(Array[Point]) -> Double
 
 // Errors
 #derive(@debug.Debug)
-pub suberror BatchError {
+pub(all) suberror BatchError {
   RevisionConflict(Int32, Int32)
   InvalidBatch(String)
   ChangeRejected(Int32, String)

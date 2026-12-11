@@ -54,6 +54,9 @@ fn error_message(error : Error) -> String {
     @gj.InvalidGeoJson(message) => message
     @geo.InvalidRing(message) | @geo.InvalidPolygon(message) => message
     @geo.DuplicateId(id) => "duplicate feature id: \{id}"
+    @geo.RevisionConflict(expected, actual) =>
+      "revision conflict: expected \{expected}, current \{actual}"
+    @geo.InvalidBatch(message) | @geo.ChangeRejected(_, message) => message
     @geo.InvalidCapacity => "invalid index capacity"
     @geo.InvalidCoordinate => "invalid coordinates"
     @json.DuplicateKey(_, _) => "duplicate JSON object key"
@@ -114,21 +117,14 @@ fn query(index : @geo.RegionIndex, operation : Json) -> Json raise {
 }
 
 ///|
-fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
+fn parse_change(operation : Json) -> @geo.RegionChange raise {
   let op = field(operation, "op")
-  if op == Json("query") {
-    return query(index, operation)
-  }
   if op == Json("remove") {
-    let removed = index.remove(integer(field(operation, "id")))
-    return {
-      "ok": Json(true),
-      "changed": Json(removed),
-      "revision": revision(index),
-    }
+    return @geo.Remove(integer(field(operation, "id")))
   }
   if op == Json("insert") || op == Json("replace") {
-    // Parse and validate before changing the live index. One operation changes one ID.
+    // The outer parser preserved every number's repr. stringify retains
+    // these exact tokens for the standalone GeoJSON parser.
     let features = @gj.parse_feature_collection(
       field(operation, "regions").stringify(),
     )
@@ -136,19 +132,58 @@ fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
       raise InvalidRequest("insert/replace requires exactly one feature")
     }
     let (id, shape) = features[0]
-    let changed = if op == Json("insert") {
-      index.insert(id, shape)
-      true
+    return if op == Json("insert") {
+      @geo.Insert(id, shape)
     } else {
-      index.replace(id, shape)
-    }
-    return {
-      "ok": Json(true),
-      "changed": Json(changed),
-      "revision": revision(index),
+      @geo.Replace(id, shape)
     }
   }
   raise InvalidRequest("unknown operation")
+}
+
+///|
+fn batch(index : @geo.RegionIndex, operation : Json) -> Json raise {
+  let expected = integer(field(operation, "expected_revision"))
+  if expected != index.revision() {
+    raise @geo.RevisionConflict(expected, index.revision())
+  }
+  guard field(operation, "changes") is Array(raw) else {
+    raise InvalidRequest("changes must be an array")
+  }
+  let changes : Array[@geo.RegionChange] = []
+  for i, item in raw {
+    let change = parse_change(item) catch {
+      error => raise @geo.ChangeRejected(i, error_message(error))
+    }
+    changes.push(change)
+  }
+  let version = index.apply_batch(changes, expected_revision=expected)
+  {
+    "ok": Json(true),
+    "changed": Json(true),
+    "applied": Json(changes.length()),
+    "revision": Json(version),
+  }
+}
+
+///|
+fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
+  let op = field(operation, "op")
+  if op == Json("query") {
+    return query(index, operation)
+  }
+  if op == Json("batch") {
+    return batch(index, operation)
+  }
+  let changed = match parse_change(operation) {
+    @geo.Remove(id) => index.remove(id)
+    @geo.Insert(id, shape) => {
+      index.insert(id, shape)
+      true
+    }
+    @geo.Replace(id, shape) => index.replace(id, shape)
+  }
+  { "ok": Json(true), "changed": Json(changed), "revision": revision(index) }
 }
 
 ///|
@@ -168,14 +203,18 @@ pub fn run(input : String) -> String {
     let results : Array[Json] = []
     for operation in operations {
       let result = apply(index, operation) catch {
-        error =>
-          (
-            {
-              "ok": Json(false),
-              "error": Json(error.to_string()),
-              "message": Json(error_message(error)),
-              "revision": revision(index),
-            } : Json)
+        error => {
+          let fields : Map[String, Json] = {
+            "ok": Json(false),
+            "error": Json(error.to_string()),
+            "message": Json(error_message(error)),
+            "revision": revision(index),
+          }
+          if error is @geo.ChangeRejected(position, _) {
+            fields["failed_change"] = Json(position)
+          }
+          Json::object(fields)
+        }
       }
       results.push(result)
     }

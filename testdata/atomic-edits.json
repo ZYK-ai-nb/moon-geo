@@ -1,0 +1,26 @@
+{
+  "regions": {"type":"FeatureCollection","features":[
+    {"type":"Feature","id":1,"properties":null,"geometry":{
+      "type":"Polygon","coordinates":[[[0,0],[2,0],[2,2],[0,2],[0,0]]]
+    }}
+  ]},
+  "operations":[
+    {"op":"batch","expected_revision":1,"changes":[
+      {"op":"remove","id":1},
+      {"op":"insert","regions":{"type":"FeatureCollection","features":[
+        {"type":"Feature","id":2,"properties":null,"geometry":{
+          "type":"Polygon","coordinates":[[[0,0],[1,0],[1,2],[0,2],[0,0]]]
+        }}
+      ]}},
+      {"op":"insert","regions":{"type":"FeatureCollection","features":[
+        {"type":"Feature","id":3,"properties":null,"geometry":{
+          "type":"Polygon","coordinates":[[[1,0],[2,0],[2,2],[1,2],[1,0]]]
+        }}
+      ]}}
+    ]},
+    {"op":"query","point":[0.5,1]},
+    {"op":"query","point":[1.5,1]},
+    {"op":"query","point":[1,1]},
+    {"op":"query","point":[1,1],"include_boundary":false}
+  ]
+}
