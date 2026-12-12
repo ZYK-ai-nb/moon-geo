@@ -2,9 +2,21 @@
 
 用 MoonBit 维护二维区域，查询一个点属于哪些区，或一条路线在哪些区内经过。支持带孔多边形、多面区域和可更新的 R-tree。运行库只依赖 MoonBit 标准库，使用 Apache-2.0 许可证。
 
-**安装**　在使用方工程运行 `moon add ZYK-ai-nb/moon-geo@0.3.0`，再按[库调用示例](README.mbt.md)导入。处理外部区域编号时，请保留原始 JSON 文本。若上游先把 `1.0000000000000001` 转成浮点数再序列化，接收端只能看到 `1`。
+[工作台与示例](docs/atlas.md) · [独立库调用](README.mbt.md) · [长序列测试](docs/stateful.md) · [性能实测](docs/benchmarks.md) · [三条实现路径对照](docs/delivery-comparison.md)
 
-## 先复现一次误删
+## 先看一次区域调整
+
+在仓库根目录运行 `python scripts/build_atlas.py`，双击生成的 `work/atlas/MoonGeo.html`。构建需要 MoonBit 和 Python 3.10+，运行只需要浏览器。也可以从 [GitHub Actions 的成功记录](https://github.com/ZYK-ai-nb/moon-geo/actions/workflows/ci.yml) 下载 `moon-geo-atlas` 后解压。
+
+![MoonGeo 区域工作台，展示省级区域、居民点和未命中点](docs/atlas.png)
+
+选择“预览两省暂停服务”，观察 72 个居民点中哪些会失去分配。预览时仍有 71 个点已分配，提交后剩 45 个，撤销后恢复到 71 个。图形来自 Natural Earth，服务变动为模拟。切换配送区示例还可以查看共享边、院落和订单权重。[查看来源、操作与验证](docs/atlas.md)。
+
+**源码 0.4.0** 新增 `workflow.Session`。应用可以反复向一个图层发出查询、编辑和恢复请求。工作台使用这一接口。[连续编辑测试](docs/stateful.md)会在每步操作后比较会话与文件结果，并用独立模型逐点重查归属。需要单次查询时仍可直接调用 `RegionIndex`。
+
+**安装已发布的 0.3.0 基础库**　在使用方工程运行 `moon add ZYK-ai-nb/moon-geo@0.3.0`，再按[库调用示例](README.mbt.md)导入。处理外部区域编号时，请保留原始 JSON 文本。若上游先把 `1.0000000000000001` 转成浮点数再序列化，接收端只能看到 `1`。
+
+## 复验非法编号不会误删区域
 
 在本仓库根目录分别运行以下命令。第一条需要 MoonBit 和 Node.js，第二条需要 MoonBit 和 Python 3.10+。
 
@@ -16,7 +28,7 @@ python scripts/check_consumer.py
 1. 第一条故意请求删除非法编号，预期退出码 **1**。顶层 `ok=true` 说明请求已执行。中间的 `results[1].ok=false` 表示删除遭拒。首尾查询都应命中 `[1]`，版本保持 1。
 2. 第二条在独立工程调用 `workflow.run`，分别用原始输入和合法的 `100e-2` 做对照。后者应成功删除区域 1，再查为空，版本变为 2。Wasm、Wasm-GC 和 JS 都应通过，退出码 **0**。验证已发布的库可在此仓库运行 `python scripts/check_registry_consumer.py --version 0.3.0`。
 
-## 离线演示
+## 离线命令行
 
 用 MoonBit、Node.js 和 Python 运行 `python scripts/build_portable.py`，得到 `work/moon-geo-node.zip`。将它解压到另一台只装有 Node.js 22 或更新版的电脑，进入解压目录运行 `node scripts/query_geojson.mjs testdata/service-change.json areas.json`。无需安装编译器或访问包注册表。下方源码命令使用同一个文件读取入口。
 
@@ -37,11 +49,13 @@ node scripts/query_geojson.mjs testdata/service-change.json work/areas.json
 | 从空间数据库导入文本或二进制几何 | [二维 WKT、WKB 和带 SRID 的交换格式](docs/interchange.md) |
 | 处理重叠区域中的订单、导出和重开快照 | [文件接口与空间分配](docs/service-changes.md) |
 
-## 十二月维护 · 0.3.0
+## 十二月维护 · 编号与原子编辑
 
 十一月报名初审通过，正式验收因非法小数编号可能误删已有区域而未通过。0.3.0 在导入、插入、替换和删除前按原始 JSON 数字验证 Int32。外部编号 `1.0000000000000001` 会被拒绝，区域 1 和版本号保持不变。
 
 新增 `RegionIndex::apply_batch` 和文件操作 `batch`。一次拆分服务区可把删除旧区和新增两个分区一起提交。版本不符、编号冲突或任一修改失败时，原区域和索引都保留。
+
+[三条配送区实现路径](docs/delivery-comparison.md)在全部 64 组判定上结果相同。MoonGeo 的价值在于把变更预览、版本条件、批量提交和订单分配放在同一图层上。已有完整业务逻辑的使用方可继续使用原有几何组件。关于索引选择，参见[不同规模的实测和重叠反例](docs/benchmarks.md)。
 
 文件接口接受 UTF-8 JSON。插入和替换按 Feature 或 encoded 记录自身的 `id` 定位，删除只读取操作对象的 `id`。如需防止旧版本覆盖新数据，请使用 `batch` 并传入 `expected_revision`。工作流拒绝未声明的请求和操作字段，详见[字段表与失败处理](docs/december-maintenance.md#文件接口的输入和结果)。
 

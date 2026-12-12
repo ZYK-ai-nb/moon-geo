@@ -12,10 +12,13 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def guide_examples() -> list[str]:
+def guide_examples(include_session: bool = True) -> list[str]:
     blocks = []
-    for name, count in (("service-changes", 1), ("interchange", 2),
-                        ("spatial-queries", 1), ("revisions", 1)):
+    guides = [("service-changes", 1), ("interchange", 2),
+              ("spatial-queries", 1), ("revisions", 1)]
+    if include_session:
+        guides.append(("atlas", 1))
+    for name, count in guides:
         content = (ROOT / f"docs/{name}.md").read_text(encoding="utf-8")
         tests = re.findall(r'```(?:moonbit|mbt)\s+(test ".*?)```', content, re.S)
         if len(tests) != count:

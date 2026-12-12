@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MoonGeo · 区域工作台</title>
+<style>/* styles */</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path d="M18 1 34 10 18 19 2 10Z" fill="#163e44"/><path d="m2 15 16 9 16-9v6l-16 9-16-9Z" fill="#17aa88"/><path d="m2 24 16 9 16-9" fill="none" stroke="#163e44" stroke-width="2.5"/></svg>MoonGeo</div>
+  <span class="subtitle">区域工作台</span>
+  <span class="spacer"></span>
+  <div class="actions">
+    <button id="import" data-icon="open">导入区域</button>
+    <button id="samples" data-icon="dots">导入点集</button>
+    <button id="undo" data-icon="undo" title="撤销上次区域编辑" disabled>撤销</button>
+    <button id="save" class="solid" data-icon="save">保存快照</button>
+  </div>
+  <input type="file" hidden id="file" accept=".json,.geojson,application/json,application/geo+json">
+</header>
+<main>
+  <aside>
+    <div class="panel">
+      <div class="row"><label for="dataset" class="overline">当前图层</label><span class="revision" id="rev"></span></div>
+      <select id="dataset" aria-label="切换图层"><option value="za">南非 · 居民点归属</option><option value="delivery">配送区 · 院落与边界</option><option value="own" hidden>本地文件</option></select>
+      <div class="row" id="counts"></div>
+      <div class="rail"><div id="bar"></div></div>
+      <div class="row controls"><button id="outside" class="plain"></button><button id="report" class="plain" data-icon="save">分配结果</button></div>
+      <div class="row settings"><label><input type="checkbox" id="edges" checked>计入边界</label><label><input type="checkbox" id="visibility" checked>显示点位</label></div>
+    </div>
+    <div class="row list-h"><strong id="layerTitle">区域</strong><button class="plain" id="all">全图</button></div>
+    <div id="layers" aria-label="区域列表"></div>
+    <div class="bottom"><button id="scenario" class="wide" data-icon="layers">预览两省暂停服务</button>
+    <button id="regression" class="wide" data-icon="shield">复验非法编号删除</button>
+    <p id="source"></p></div>
+  </aside>
+  <section id="map" aria-label="区域地图">
+    <svg id="scene" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="区域边界与点位，点按查询，拖动平移，滚轮缩放"></svg>
+    <nav aria-label="地图工具">
+      <button id="query" data-icon="pointer" class="chosen">查询</button>
+      <button id="add" data-icon="polygon">新增</button>
+      <button id="edit" data-icon="pencil">重绘</button>
+      <button id="remove" data-icon="trash">删除</button>
+    </nav>
+    <div id="north" aria-hidden="true">N<svg viewBox="0 0 32 34" width="29" height="30"><path d="M16 1 3 31l13-6 13 6Z" fill="#fff" stroke="#33505b"/><path d="M16 1 3 31l13-6Z" fill="#17363b"/></svg></div>
+    <div id="zoom"><button id="plus" aria-label="放大" data-icon="plus"></button><button id="minus" aria-label="缩小" data-icon="minus"></button><button id="fit" aria-label="回到全图" data-icon="fit"></button></div>
+    <section id="notice" role="status" hidden></section>
+    <section id="dialog" class="card" hidden>
+      <div class="row"><strong id="caption"></strong><button id="close" aria-label="关闭" data-icon="close"></button></div>
+      <div id="details"></div>
+      <div id="drawBar" hidden><label>区域编号 <input id="newId" type="text" inputmode="numeric" maxlength="80" autocomplete="off" placeholder="请输入整数"></label>
+        <div class="row"><button id="pop">撤回顶点</button><button class="solid" id="preview">预览修改</button></div></div>
+      <div id="confirmBar" class="row" hidden><button id="cancel">取消</button><button id="apply" class="solid">提交修改</button></div>
+    </section>
+    <section id="result" class="card" aria-live="polite">
+      <div class="row"><span class="overline" id="kind">点归属</span><span id="status"></span></div>
+      <h2 id="place"></h2><div id="coordinates"></div>
+      <div id="match"></div>
+    </section>
+    <footer><span id="pointer"></span><span id="credit"></span></footer>
+  </section>
+</main>
+<script>/* core */</script>
+<script>/* data */</script>
+<script>/* ui */</script>
+</body>
+</html>

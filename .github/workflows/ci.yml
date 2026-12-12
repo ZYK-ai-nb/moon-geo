@@ -38,6 +38,23 @@ jobs:
           python scripts/check_service_change.py
           python scripts/check_interchange.py
           python scripts/check_spatial_queries.py
+          python scripts/check_stateful.py
+          python scripts/check_atlas_data.py
+      - name: Exercise the offline atlas in Chromium
+        run: |
+          python -m pip install playwright==1.60.0
+          if ! command -v google-chrome; then python -m playwright install chromium --only-shell; fi
+          python scripts/check_atlas.py
+      - name: Save the tested HTML and baseline point assignments
+        uses: actions/upload-artifact@v4
+        with:
+          name: moon-geo-atlas
+          path: |
+            work/atlas/MoonGeo.html
+            work/atlas-data/assigned.geojson
+          if-no-files-found: error
+      - name: Check index and scan results on sparse and overlapping data
+        run: node scripts/benchmark_regions.mjs --quick
       - name: Fixed-version package comparison
         run: python scripts/compare_packages.py
       - name: Check and build all backends

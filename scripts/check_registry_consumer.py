@@ -70,7 +70,7 @@ def main() -> None:
     if tuple(map(int, args.version.split("."))) < (0, 3, 0):
         blocks = blocks[:3]  # apply_batch was added in 0.3.0
     else:
-        blocks.extend(guide_examples())
+        blocks.extend(guide_examples(include_session=tuple(map(int, args.version.split("."))) >= (0, 4, 0)))
         write_id_replay(consumer)
     (consumer / "consumer_test.mbt").write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
     if new_workflow:
@@ -131,6 +131,10 @@ test "published GeoJSON and workflow exports" {{
                 (logs / f"{name}.log").write_text(result.stdout, encoding="utf-8")
                 assert result.returncode == 0, result.stdout
                 print(result.stdout.strip())
+    if tuple(map(int, args.version.split("."))) >= (0, 4, 0):
+        for script in ("check_stateful", "build_atlas"):
+            subprocess.run([sys.executable, str(released / f"scripts/{script}.py")],
+                           cwd=consumer, check=True)
     print(f"Verified published registry package {module}@{args.version}; no local override.")
     print(f"Consumer workspace: {consumer}")
 

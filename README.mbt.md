@@ -2,6 +2,8 @@
 
 面向地图编辑与区域归属查询的纯 MoonBit 库。重点是可靠的拓扑判定、真正可修改的 R-tree，以及可复核的边界诊断。Apache-2.0，仅使用 `moonbitlang/core`；运行时无需 Python、C 几何库、FFI 或网络服务。
 
+**源码 0.4.0** 增加 `workflow.Session`。同一图层可跨多次调用保留索引与版本。[离线工作台及会话示例](docs/atlas.md)包含预览、提交、撤销、快照恢复和结果下载。另见[连续错误输入复验](docs/stateful.md)、[索引与直接扫描](docs/benchmarks.md)、[配送区对照](docs/delivery-comparison.md)。
+
 **0.3.0** 修复非整数编号可能误删或替换区域的问题，新增带版本检查的原子批量编辑。使用 0.2.x 的文件接口时，请升级后再处理外部编辑请求。已受影响的数据需从可信快照或原始请求恢复，升级无法还原此前误删的记录。详见[维护说明](docs/december-maintenance.md)和[验收复现](docs/验收说明.md)。
 
 在源码根目录运行 `node scripts/query_geojson.mjs testdata/id-regression.json`。本例预期退出码为 1。编号 `1.0000000000000001` 遭拒，首尾查询都命中 `[1]`，版本保持 1。请保留原始 JSON 文本，避免宿主提前舍入编号。适用范围见[同任务实测](docs/package-comparison.md)。
@@ -27,15 +29,15 @@ moon test --target js --deny-warn
 moon run cmd/main --target js
 ```
 
-Windows 可用 `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` 复现核心本地检查，新增文件工作流和对照命令见实施方案；日志写入 `work/validation/`。Native 运行另需本机 C 编译工具链，安装好后可加 `-IncludeNative`。当前源码验证使用 `moonc v0.10.21`、Moon CLI `0.1.20261117`；十月历史工具链和结果保留在原验证记录中。CI 使用官方 stable 工具链。
+Windows 可用 `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` 复现核心本地检查，新增文件工作流和对照命令见实施方案；日志写入 `work/validation/`。Native 运行另需本机 C 编译工具链，安装好后可加 `-IncludeNative`。本次验证覆盖 MoonBit 1.0.0-rc2 和 0.10.21。CI 使用官方 stable 工具链。
 
-在使用方工程中安装 [Mooncakes 0.3.0](https://mooncakes.io/docs/ZYK-ai-nb/moon-geo)。
+下面的四个基本示例可使用 [Mooncakes 0.3.0](https://mooncakes.io/docs/ZYK-ai-nb/moon-geo)。
 
 ```sh
 moon add ZYK-ai-nb/moon-geo@0.3.0
 ```
 
-在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。另有 `ZYK-ai-nb/moon-geo/geojson` 和 `ZYK-ai-nb/moon-geo/workflow` 两个子包。可用 `python scripts/check_registry_consumer.py --version 0.3.0` 验证下载包。
+在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。导入、工作流、格式交换和点分配分别位于子包 `geojson`、`workflow`、`interchange` 和 `spatialjoin`。`Session` 需 0.4.0 源码或更新版本。可用 `python scripts/check_registry_consumer.py --version 0.3.0` 验证下载包。
 
 下面四个片段均为测试块。复制到只有测试的包时，导入应放在 `import { "ZYK-ai-nb/moon-geo" @geo } for "test"` 中。运行 `python scripts/check_consumer.py` 可在独立工作区编译并执行这四个片段，无需发布或登录。
 
@@ -162,7 +164,7 @@ test "replace a region identifier without losing the original on conflict" {
 - **面积、质心、距离**是浮点近似测量，不保证精确。极小面积可能下溢，质心不可计算时返回 `None`，不会伪造一个质心。
 - Polygon 要求简单外环和严格位于内部的互不相交孔洞；非法环被拒绝。普通自交环只可交给 `signed_area` 求代数面积，不能作为有效区域入索引。
 - Polygon 输入与返回的环数组均防御性复制。MultiPolygon 的实区域分量须分离；孔洞中的独立岛可作为另一分量。
-- 首版不含 KD-tree、geohash、kNN、多边形布尔、Delaunay、Voronoi、浏览器可视化或性能优胜声明。
+- 当前范围不含 KD-tree、geohash、多边形布尔、Delaunay 和 Voronoi。最近区域查询使用 R-tree。
 
 ## 验证与来源
 

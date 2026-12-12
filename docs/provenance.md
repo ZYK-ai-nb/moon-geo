@@ -38,6 +38,9 @@
 | 各目录的 `pkg.generated.mbti` | `moon info` 根据本工程声明生成的接口，随源码版本核对 | 随模块分发，不包含编译器 |
 | `testdata/natural-earth-source.json`、`geojson-demo.json`、`natural-earth-request.json` | Natural Earth 公有领域几何，清单记录来源提交、文件哈希和修改内容 | 清单及两份派生请求同在 `testdata/` |
 | `scripts/compare_packages.py`、`testdata/comparison/main.mbt`、`docs/validation/package-comparison.json` | 本工程编写的对照程序与观测结果。上游仓库及固定提交列在脚本的 `SOURCES` 中 | 分发调用代码和结果。下载的上游源码留在忽略的 `work/`，不随包分发 |
+| `atlas/data/*.json`、`docs/atlas.png` | [Natural Earth 公有领域数据](https://www.naturalearthdata.com/about/terms-of-use/)，由 [脚本](../scripts/prepare_atlas.py) 固定源版本和三个 SHA-256，按国家代码筛选、删减属性、重编区域编号。截图来自本工程运行 | 提供原始几何的摘录、演示源文件和运行截图 |
+| `atlas/`、`scripts/build_atlas.py`、`scripts/check_atlas.py` | 本工程界面、构建脚本和离线浏览器测试。生成的单文件内嵌 MoonGeo 的 LICENSE 及 MoonBit core 的 NOTICE、LICENSE | 生成物仅作为单独的演示附件。Playwright、Chromium、外部地图服务均不作为库依赖 |
+| `testdata/comparison/delivery.mbt`、`testdata/benchmark/`、`scripts/check_stateful.py` | 本工程编写的调用适配、合成几何和状态模型。公开数据校验另用 Shapely 和 GEOS | 仅分发测试代码与测量数据。比较项目、开发工具和临时工作区不随模块分发 |
 | `scripts/check_request_files.py`、`index_contract_test.mbt`、`measurements_wbtest.mbt` | 自建仓库搬迁、索引状态与数值边界用例 | 随模块分发，文件检查仅需 Python 标准库、Node.js 与 MoonBit |
 | `.github/`、`.githooks/`、`.gitignore`、`.gitattributes` | 仓库工作流和开发配置，GitHub Actions 通过引用运行 | 仅 Git 源码，外部工具及运行缓存不随模块分发 |
 
