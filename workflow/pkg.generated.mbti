@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn error_message(Error) -> String
+
 pub fn run(String) -> String
 
 // Errors
@@ -14,6 +16,11 @@ type RequestError
 pub fn RequestError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
+pub struct Session {
+  // private fields
+}
+pub fn Session::execute(Self, String) -> String
+pub fn Session::open(String) -> Self raise
 
 // Type aliases
 

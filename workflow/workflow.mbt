@@ -65,7 +65,9 @@ fn revision(index : @geo.RegionIndex) -> Json {
 }
 
 ///|
-fn error_message(error : Error) -> String {
+/// Return the same diagnostic used by workflow reports for a failed open.
+/// For programmatic decisions, match the error variant.
+pub fn error_message(error : Error) -> String {
   match error {
     InvalidRequest(message) => message
     @io.InvalidGeometry(message) => message
@@ -194,13 +196,18 @@ fn apply(index : @geo.RegionIndex, operation : Json) -> Json raise {
 ///|
 // RC2 is making ParseError abstract. Use its public ToJson representation
 // for diagnostics only. Unknown tags still fail closed as malformed JSON.
-fn parse_failure(error : @json.ParseError) -> String {
-  let message = match Json(error) {
+fn parse_message(error : @json.ParseError) -> String {
+  match Json(error) {
     Array([String("DuplicateKey"), ..]) => "duplicate JSON object key"
     Array([String("DepthLimitExceeded"), ..]) | String("DepthLimitExceeded") =>
       "JSON nesting limit exceeded"
     _ => "invalid JSON"
   }
+}
+
+///|
+fn parse_failure(error : @json.ParseError) -> String {
+  let message = parse_message(error)
   let cause : Error = error
   (
     {
@@ -208,6 +215,97 @@ fn parse_failure(error : @json.ParseError) -> String {
       "error": Json(cause.to_string()),
       "message": Json(message),
     } : Json).stringify()
+}
+
+///|
+fn process_operations(
+  index : @geo.RegionIndex,
+  operations : Array[Json],
+) -> String {
+  let results : Array[Json] = []
+  for operation in operations {
+    let result = apply(index, operation) catch {
+      error => {
+        let fields : Map[String, Json] = {
+          "ok": Json(false),
+          "error": Json(error.to_string()),
+          "message": Json(error_message(error)),
+          "revision": revision(index),
+        }
+        if error is @geo.ChangeRejected(position, _) {
+          fields["failed_change"] = Json(position)
+        }
+        if error is @geo.MergeConflict(ids) {
+          fields["conflicts"] = Json(ids)
+        }
+        if error is @join.InvalidSample(position, _) {
+          fields["failed_sample"] = Json(position)
+        }
+        Json::object(fields)
+      }
+    }
+    results.push(result)
+  }
+  (
+    {
+      "ok": Json(true),
+      "results": Json(results),
+      "revision": revision(index),
+      "invariant_errors": Json(index.validate()),
+    } : Json).stringify()
+}
+
+///|
+fn request_failure(error : Error) -> String {
+  (
+    {
+      "ok": Json(false),
+      "error": Json(error.to_string()),
+      "message": Json(error_message(error)),
+    } : Json).stringify()
+}
+
+///|
+/// A live region layer. Each session owns one index and revision history.
+/// Use a batch for all-or-nothing edits; separate operations commit in order.
+pub struct Session {
+  priv index : @geo.RegionIndex
+}
+
+///|
+/// Open an unmodified GeoJSON layer or a MoonGeoSnapshot. Never route the
+/// original numbers through a host floating point parser before opening.
+pub fn Session::open(source : String) -> Session raise {
+  let doc = @json.parse(
+    source,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
+    error => raise InvalidRequest(parse_message(error))
+  }
+  let index = match field(doc, "type") {
+    String("MoonGeoSnapshot") => @gj.read_snapshot(source).build_index()
+    String("FeatureCollection") => @gj.build_index(source)
+    _ => raise InvalidRequest("expected a GeoJSON layer or MoonGeoSnapshot")
+  }
+  { index, }
+}
+
+///|
+/// Apply a JSON array of operations to this session. Parse the entire input
+/// before any writes. A malformed array leaves the current layer untouched.
+pub fn Session::execute(self : Session, input : String) -> String {
+  let doc = @json.parse(
+    input,
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
+    error => return parse_failure(error)
+  }
+  guard doc is Array(operations) else {
+    return request_failure(InvalidRequest("expected an operation array"))
+  }
+  process_operations(self.index, operations)
 }
 
 ///|
@@ -226,44 +324,8 @@ pub fn run(input : String) -> String {
     guard field(request, "operations") is Array(operations) else {
       raise InvalidRequest("operations must be an array")
     }
-    let results : Array[Json] = []
-    for operation in operations {
-      let result = apply(index, operation) catch {
-        error => {
-          let fields : Map[String, Json] = {
-            "ok": Json(false),
-            "error": Json(error.to_string()),
-            "message": Json(error_message(error)),
-            "revision": revision(index),
-          }
-          if error is @geo.ChangeRejected(position, _) {
-            fields["failed_change"] = Json(position)
-          }
-          if error is @geo.MergeConflict(ids) {
-            fields["conflicts"] = Json(ids)
-          }
-          if error is @join.InvalidSample(position, _) {
-            fields["failed_sample"] = Json(position)
-          }
-          Json::object(fields)
-        }
-      }
-      results.push(result)
-    }
-    (
-      {
-        "ok": Json(true),
-        "results": Json(results),
-        "revision": revision(index),
-        "invariant_errors": Json(index.validate()),
-      } : Json).stringify()
+    process_operations(index, operations)
   } catch {
-    error =>
-      (
-        {
-          "ok": Json(false),
-          "error": Json(error.to_string()),
-          "message": Json(error_message(error)),
-        } : Json).stringify()
+    error => request_failure(error)
   }
 }
