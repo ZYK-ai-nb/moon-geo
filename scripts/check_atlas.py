@@ -161,7 +161,10 @@ def main():
             page.goto(OUTPUT.as_uri())
             assert not errors, errors
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            page.screenshot(path=ROOT / f"work/atlas-build/atlas-{width}.png", full_page=True)
+            # Record the settled map, independently of the selected row's
+            # background transition and the speed of the build host.
+            page.screenshot(path=ROOT / f"work/atlas-build/atlas-{width}.png",
+                            full_page=True, animations="disabled")
             if width == 1440:
                 check(page)
             else:
