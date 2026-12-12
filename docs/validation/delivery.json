@@ -1,0 +1,500 @@
+{
+  "snapshots": {
+    "kit": [
+      "cn-xjr/moongeokit",
+      "0300c9cd7600c255011ddae96c9f7d929679e18a"
+    ],
+    "rbush": [
+      "tc-adventureking/moon-rbush",
+      "ed1ed14457b4b1965c5666b819d49a1f1c5acabb"
+    ],
+    "geometry": [
+      "walkzzz/moon-geometry",
+      "2b59b8b953ecf8764ef6009dc2f7697f2eec539a"
+    ]
+  },
+  "source_digests": {
+    "kit": "36df5765df0b09757cdd9134580ca92f576361e4c2c683519ea13505ca332f10",
+    "rbush": "68fb73f67081e172ef5d445de03e95338e68f45c0358507eee620e45edb53241",
+    "geometry": "651d87d2016e413f99a133541ab5b96c4db843f77f3a19f60d54239a2312c37f"
+  },
+  "target": "js",
+  "toolchain": [
+    "moon 0.1.20261207 (454d7df 2026-12-07)",
+    "moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)",
+    "moonrun 0.1.20261207 (454d7df 2026-12-07)"
+  ],
+  "observed": {
+    "delivery": [
+      {
+        "revision": 1,
+        "include_boundary": true,
+        "priority": [
+          7
+        ],
+        "hits": [
+          [
+            7
+          ],
+          [],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          []
+        ],
+        "assigned": [
+          [
+            7
+          ],
+          [],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          []
+        ],
+        "totals": [
+          {
+            "id": 7,
+            "weight": 15
+          }
+        ],
+        "unassigned": 5
+      },
+      {
+        "revision": 1,
+        "include_boundary": false,
+        "priority": [
+          7
+        ],
+        "hits": [
+          [
+            7
+          ],
+          [],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "assigned": [
+          [
+            7
+          ],
+          [],
+          [
+            7
+          ],
+          [
+            7
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "totals": [
+          {
+            "id": 7,
+            "weight": 15
+          }
+        ],
+        "unassigned": 5
+      },
+      {
+        "revision": 2,
+        "include_boundary": true,
+        "priority": [
+          12,
+          11
+        ],
+        "hits": [
+          [
+            11
+          ],
+          [],
+          [
+            11,
+            12
+          ],
+          [
+            12
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          []
+        ],
+        "assigned": [
+          [
+            11
+          ],
+          [],
+          [
+            12
+          ],
+          [
+            12
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          [
+            12
+          ],
+          []
+        ],
+        "totals": [
+          {
+            "id": 11,
+            "weight": 4
+          },
+          {
+            "id": 12,
+            "weight": 11
+          }
+        ],
+        "unassigned": 5
+      },
+      {
+        "revision": 2,
+        "include_boundary": false,
+        "priority": [
+          12,
+          11
+        ],
+        "hits": [
+          [
+            11
+          ],
+          [],
+          [],
+          [
+            12
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "assigned": [
+          [
+            11
+          ],
+          [],
+          [],
+          [
+            12
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "totals": [
+          {
+            "id": 11,
+            "weight": 4
+          },
+          {
+            "id": 12,
+            "weight": 8
+          }
+        ],
+        "unassigned": 8
+      },
+      {
+        "revision": 3,
+        "include_boundary": true,
+        "priority": [
+          13,
+          12,
+          11
+        ],
+        "hits": [
+          [
+            11
+          ],
+          [],
+          [
+            11,
+            12,
+            13
+          ],
+          [
+            12,
+            13
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          []
+        ],
+        "assigned": [
+          [
+            11
+          ],
+          [],
+          [
+            13
+          ],
+          [
+            13
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          [
+            12
+          ],
+          []
+        ],
+        "totals": [
+          {
+            "id": 11,
+            "weight": 4
+          },
+          {
+            "id": 12,
+            "weight": 0
+          },
+          {
+            "id": 13,
+            "weight": 11
+          }
+        ],
+        "unassigned": 5
+      },
+      {
+        "revision": 3,
+        "include_boundary": false,
+        "priority": [
+          13,
+          12,
+          11
+        ],
+        "hits": [
+          [
+            11
+          ],
+          [],
+          [
+            13
+          ],
+          [
+            12,
+            13
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "assigned": [
+          [
+            11
+          ],
+          [],
+          [
+            13
+          ],
+          [
+            13
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "totals": [
+          {
+            "id": 11,
+            "weight": 4
+          },
+          {
+            "id": 12,
+            "weight": 0
+          },
+          {
+            "id": 13,
+            "weight": 11
+          }
+        ],
+        "unassigned": 5
+      },
+      {
+        "revision": 4,
+        "include_boundary": true,
+        "priority": [
+          11,
+          12
+        ],
+        "hits": [
+          [
+            11
+          ],
+          [],
+          [
+            11,
+            12
+          ],
+          [
+            12
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          [
+            11,
+            12
+          ],
+          []
+        ],
+        "assigned": [
+          [
+            11
+          ],
+          [],
+          [
+            11
+          ],
+          [
+            12
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          [
+            11
+          ],
+          []
+        ],
+        "totals": [
+          {
+            "id": 11,
+            "weight": 7
+          },
+          {
+            "id": 12,
+            "weight": 8
+          }
+        ],
+        "unassigned": 5
+      },
+      {
+        "revision": 4,
+        "include_boundary": false,
+        "priority": [
+          11,
+          12
+        ],
+        "hits": [
+          [
+            11
+          ],
+          [],
+          [],
+          [
+            12
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "assigned": [
+          [
+            11
+          ],
+          [],
+          [],
+          [
+            12
+          ],
+          [],
+          [],
+          [],
+          []
+        ],
+        "totals": [
+          {
+            "id": 11,
+            "weight": 4
+          },
+          {
+            "id": 12,
+            "weight": 8
+          }
+        ],
+        "unassigned": 8
+      }
+    ],
+    "grid_queries_matched": 256,
+    "delete_then_query_matched": true,
+    "hole_workflow_matched": true,
+    "moon_geometry_hole_queries_matched": 3,
+    "moon_geometry_geojson_polygon_parsed": true,
+    "geokit_direction": 0,
+    "moongeo_direction": -1,
+    "far_insert_geokit_fixed_grid": false,
+    "far_insert_geokit_linear": true,
+    "far_insert_moongeo": true,
+    "far_insert_rbush": true
+  },
+  "scope": "Shared inputs. RBush candidates are filtered using moon-geometry. The two alternate adapters implement priority and weighting in the consumer. No timing or full-feature ranking."
+}

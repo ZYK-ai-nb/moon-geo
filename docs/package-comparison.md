@@ -1,5 +1,7 @@
 # 固定版本同任务实测
 
+十二月新增[配送区四次变动和两种边界策略的对照](delivery-comparison.md)。下表保留十一月的比较范围。
+
 2026-11-19 使用同一个独立消费者工程运行 MoonGeo、MoonGeoKit、rbush 和 moon-geometry 的公开 API。目标为 JS，工具链为 moonc 0.10.21、Moon CLI 0.1.20261117。上游源码保持原样，保存在忽略的工作目录。
 
 | 方案 | 本次固定来源 |

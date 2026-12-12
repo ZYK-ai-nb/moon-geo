@@ -98,6 +98,31 @@ fn main {
     let linear = @kit.SpatialIndex::new()
     linear.insert(far)
     assert_eq(geo.validate(), [])
-    println(({ "grid_queries_matched": Json(matched), "delete_then_query_matched":Json(true), "hole_workflow_matched":Json(true), "moon_geometry_hole_queries_matched":Json(mg_matches), "moon_geometry_geojson_polygon_parsed":Json(true), "geokit_direction":Json(direction), "moongeo_direction":Json(sign), "far_insert_geokit_fixed_grid":Json(fixed_grid_accepts), "far_insert_geokit_linear":Json(linear.query_point(@kit.Point::new(100.5,100.5)).length()==1), "far_insert_moongeo":Json(geo.query(@geo.BBox::new(100.5,100.5,100.5,100.5)).entries.length()==1), "far_insert_rbush":Json(bush.search(@rb.BBox::new(100.5,100.5,100.5,100.5)).length()==1) } : Json).stringify())
-  } catch { error => abort(error.to_string()) }
+    println(
+      (
+        {
+          "delivery": Json(compare_delivery()),
+          "grid_queries_matched": Json(matched),
+          "delete_then_query_matched": Json(true),
+          "hole_workflow_matched": Json(true),
+          "moon_geometry_hole_queries_matched": Json(mg_matches),
+          "moon_geometry_geojson_polygon_parsed": Json(true),
+          "geokit_direction": Json(direction),
+          "moongeo_direction": Json(sign),
+          "far_insert_geokit_fixed_grid": Json(fixed_grid_accepts),
+          "far_insert_geokit_linear": Json(
+            linear.query_point(@kit.Point::new(100.5, 100.5)).length() == 1,
+          ),
+          "far_insert_moongeo": Json(
+            geo.query(@geo.BBox::new(100.5, 100.5, 100.5, 100.5)).entries.length() ==
+            1,
+          ),
+          "far_insert_rbush": Json(
+            bush.search(@rb.BBox::new(100.5, 100.5, 100.5, 100.5)).length() == 1,
+          ),
+        } : Json).stringify(),
+    )
+  } catch {
+    error => abort(error.to_string())
+  }
 }
