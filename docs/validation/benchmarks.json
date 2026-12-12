@@ -1,0 +1,233 @@
+{
+  "compiler": "v1.0.0-rc2+ca74ebe6d",
+  "node": "v24.24.0",
+  "platform": "win32",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) i7-14650HX",
+  "sourceSha256": "ed7a29df9f59a5b7404f4e83bbb69bec75eca06e8420518dc9adfc4b2eb8e46c",
+  "trials": 7,
+  "targetMs": 15,
+  "cycles": 8,
+  "rows": [
+    {
+      "layout": "grid",
+      "regions": 1000,
+      "initial": {
+        "points": 128,
+        "hits": 80,
+        "candidates": 96,
+        "entries_tested": 440,
+        "height": 4,
+        "revision": 1000
+      },
+      "moved": {
+        "points": 128,
+        "hits": 79,
+        "candidates": 95,
+        "entries_tested": 586,
+        "height": 4,
+        "revision": 5640
+      },
+      "buildMs": 2.5206,
+      "updateMsPer64": 0.12325,
+      "indexMs": 0.088245,
+      "scanMs": 0.368211,
+      "indexPasses": 256,
+      "scanPasses": 64,
+      "samplesMs": {
+        "update64": [
+          0.198813,
+          0.189775,
+          0.123475,
+          0.117275,
+          0.12325,
+          0.111263,
+          0.118875
+        ],
+        "index": [
+          0.095433,
+          0.088245,
+          0.086946,
+          0.089634,
+          0.093027,
+          0.086061,
+          0.086783
+        ],
+        "scan": [
+          0.385933,
+          0.361956,
+          0.376195,
+          0.400402,
+          0.361123,
+          0.368211,
+          0.361483
+        ]
+      }
+    },
+    {
+      "layout": "grid",
+      "regions": 10000,
+      "initial": {
+        "points": 128,
+        "hits": 80,
+        "candidates": 96,
+        "entries_tested": 440,
+        "height": 6,
+        "revision": 10000
+      },
+      "moved": {
+        "points": 128,
+        "hits": 80,
+        "candidates": 96,
+        "entries_tested": 567,
+        "height": 6,
+        "revision": 14640
+      },
+      "buildMs": 20.3565,
+      "updateMsPer64": 0.128775,
+      "indexMs": 0.098668,
+      "scanMs": 4.720425,
+      "indexPasses": 256,
+      "scanPasses": 4,
+      "samplesMs": {
+        "update64": [
+          0.136113,
+          0.124863,
+          0.120925,
+          0.138688,
+          0.128775,
+          0.127925,
+          0.153075
+        ],
+        "index": [
+          0.100961,
+          0.100046,
+          0.098668,
+          0.095643,
+          0.096093,
+          0.100344,
+          0.094759
+        ],
+        "scan": [
+          4.707975,
+          4.376,
+          5.092675,
+          4.325825,
+          5.17115,
+          4.720425,
+          5.017175
+        ]
+      }
+    },
+    {
+      "layout": "grid",
+      "regions": 100000,
+      "initial": {
+        "points": 128,
+        "hits": 80,
+        "candidates": 96,
+        "entries_tested": 440,
+        "height": 7,
+        "revision": 100000
+      },
+      "moved": {
+        "points": 128,
+        "hits": 80,
+        "candidates": 96,
+        "entries_tested": 448,
+        "height": 7,
+        "revision": 104640
+      },
+      "buildMs": 211.1421,
+      "updateMsPer64": 0.263913,
+      "indexMs": 0.120087,
+      "scanMs": 133.5514,
+      "indexPasses": 128,
+      "scanPasses": 1,
+      "samplesMs": {
+        "update64": [
+          0.28505,
+          0.370225,
+          0.263913,
+          0.274338,
+          0.255987,
+          0.238888,
+          0.249137
+        ],
+        "index": [
+          0.120087,
+          0.10432,
+          0.10336,
+          0.118041,
+          0.128698,
+          0.127973,
+          0.121576
+        ],
+        "scan": [
+          127.9554,
+          115.7294,
+          118.269,
+          142.8616,
+          142.3311,
+          170.0181,
+          133.5514
+        ]
+      }
+    },
+    {
+      "layout": "stacked",
+      "regions": 1000,
+      "initial": {
+        "points": 128,
+        "hits": 78000,
+        "candidates": 80000,
+        "entries_tested": 80000,
+        "height": 5,
+        "revision": 1000
+      },
+      "moved": {
+        "points": 128,
+        "hits": 76528,
+        "candidates": 78464,
+        "entries_tested": 78464,
+        "height": 5,
+        "revision": 5640
+      },
+      "buildMs": 1.4948,
+      "updateMsPer64": 0.605763,
+      "indexMs": 29.4558,
+      "scanMs": 17.9689,
+      "indexPasses": 1,
+      "scanPasses": 1,
+      "samplesMs": {
+        "update64": [
+          0.605763,
+          0.5916,
+          0.63865,
+          0.585388,
+          0.609,
+          0.596387,
+          0.634575
+        ],
+        "index": [
+          30.8001,
+          29.4558,
+          29.7016,
+          28.9267,
+          28.7498,
+          29.5154,
+          28.0977
+        ],
+        "scan": [
+          17.5668,
+          18.1358,
+          18.004,
+          17.9544,
+          17.6481,
+          18.1713,
+          17.9689
+        ]
+      }
+    }
+  ]
+}
