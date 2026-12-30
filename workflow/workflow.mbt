@@ -268,8 +268,8 @@ fn request_failure(error : Error) -> String {
 ///|
 /// A live region layer. Each session owns one index and revision history.
 /// Use a batch for all-or-nothing edits; separate operations commit in order.
-pub struct Session {
-  priv index : @geo.RegionIndex
+struct Session {
+  index : @geo.RegionIndex
 }
 
 ///|

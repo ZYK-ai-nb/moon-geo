@@ -2,7 +2,9 @@
 
 面向地图编辑与区域归属查询的纯 MoonBit 库。重点是可靠的拓扑判定、真正可修改的 R-tree，以及可复核的边界诊断。Apache-2.0，仅使用 `moonbitlang/core`；运行时无需 Python、C 几何库、FFI 或网络服务。
 
-**源码 0.4.0** 增加 `workflow.Session`。同一图层可跨多次调用保留索引与版本。[离线工作台及会话示例](docs/atlas.md)包含预览、提交、撤销、快照恢复和结果下载。另见[连续错误输入复验](docs/stateful.md)、[索引与直接扫描](docs/benchmarks.md)、[配送区对照](docs/delivery-comparison.md)。
+**0.4.1** 修复从源码或下载包严格构建 CLI 时 RC3 对全私有字段的 W0102。`Session::open` 和 `Session::execute` 的签名、版本及回滚规则不变。
+
+**0.4.0** 增加 `workflow.Session`。同一图层可跨多次调用保留索引与版本。[离线工作台及会话示例](docs/atlas.md)包含预览、提交、撤销、快照恢复和结果下载。另见[连续错误输入复验](docs/stateful.md)、[索引与直接扫描](docs/benchmarks.md)、[配送区对照](docs/delivery-comparison.md)。
 
 **0.3.0** 修复非整数编号可能误删或替换区域的问题，新增带版本检查的原子批量编辑。使用 0.2.x 的文件接口时，请升级后再处理外部编辑请求。已受影响的数据需从可信快照或原始请求恢复，升级无法还原此前误删的记录。详见[维护说明](docs/december-maintenance.md)和[验收复现](docs/验收说明.md)。
 
@@ -29,15 +31,15 @@ moon test --target js --deny-warn
 moon run cmd/main --target js
 ```
 
-Windows 可用 `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` 复现核心本地检查，新增文件工作流和对照命令见实施方案；日志写入 `work/validation/`。Native 运行另需本机 C 编译工具链，安装好后可加 `-IncludeNative`。本次验证覆盖 MoonBit 1.0.0-rc2 和 0.10.21。CI 使用官方 stable 工具链。
+Windows 可用 `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` 复现核心本地检查，新增文件工作流和对照命令见实施方案；日志写入 `work/validation/`。Native 运行另需本机 C 编译工具链，安装好后可加 `-IncludeNative`。验收固定 MoonBit `1.0.0-rc3+59b6157b9`，CI 对 Wasm、Wasm-GC、JS 和 Native 分别执行 Debug、Release 严格检查、构建和测试。
 
-下面的四个基本示例可使用 [Mooncakes 0.3.0](https://mooncakes.io/docs/ZYK-ai-nb/moon-geo)。
+下面的四个基本示例可使用 [Mooncakes 0.4.1](https://mooncakes.io/docs/ZYK-ai-nb/moon-geo)。
 
 ```sh
-moon add ZYK-ai-nb/moon-geo@0.3.0
+moon add ZYK-ai-nb/moon-geo@0.4.1
 ```
 
-在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。导入、工作流、格式交换和点分配分别位于子包 `geojson`、`workflow`、`interchange` 和 `spatialjoin`。`Session` 需 0.4.0 源码或更新版本。可用 `python scripts/check_registry_consumer.py --version 0.3.0` 验证下载包。
+在消费者的 `moon.pkg` 中使用 `import { "ZYK-ai-nb/moon-geo" @geo }`。导入、工作流、格式交换和点分配分别位于子包 `geojson`、`workflow`、`interchange` 和 `spatialjoin`。`Session` 从 0.4.0 起可用。可用 `python scripts/check_registry_consumer.py --version 0.4.1` 验证下载包。
 
 下面四个片段均为测试块。复制到只有测试的包时，导入应放在 `import { "ZYK-ai-nb/moon-geo" @geo } for "test"` 中。运行 `python scripts/check_consumer.py` 可在独立工作区编译并执行这四个片段，无需发布或登录。
 

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "ZYK-ai-nb/moon-geo/workflow"
 
 import {
@@ -16,9 +16,7 @@ type RequestError
 pub fn RequestError::to_repr(Self) -> @debug.Repr
 
 // Types and methods
-pub struct Session {
-  // private fields
-}
+type Session
 pub fn Session::execute(Self, String) -> String
 pub fn Session::open(String) -> Self raise
 

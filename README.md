@@ -14,7 +14,7 @@
 
 **源码 0.4.0** 新增 `workflow.Session`。应用可以反复向一个图层发出查询、编辑和恢复请求。工作台使用这一接口。[连续编辑测试](docs/stateful.md)会在每步操作后比较会话与文件结果，并用独立模型逐点重查归属。需要单次查询时仍可直接调用 `RegionIndex`。
 
-**安装已发布的 0.3.0 基础库**　在使用方工程运行 `moon add ZYK-ai-nb/moon-geo@0.3.0`，再按[库调用示例](README.mbt.md)导入。处理外部区域编号时，请保留原始 JSON 文本。若上游先把 `1.0000000000000001` 转成浮点数再序列化，接收端只能看到 `1`。
+**RC3 安装**　使用 `1.0.0-rc3+59b6157b9`。0.4.1 修复了从下载包严格构建 CLI 时 `Session` 的 W0102，调用方法和批次行为不变。　在使用方工程运行 `moon add ZYK-ai-nb/moon-geo@0.4.1`，再按[库调用示例](README.mbt.md)导入。处理外部区域编号时，请保留原始 JSON 文本。若上游先把 `1.0000000000000001` 转成浮点数再序列化，接收端只能看到 `1`。
 
 ## 复验非法编号不会误删区域
 
@@ -26,7 +26,7 @@ python scripts/check_consumer.py
 ```
 
 1. 第一条故意请求删除非法编号，预期退出码 **1**。顶层 `ok=true` 说明请求已执行。中间的 `results[1].ok=false` 表示删除遭拒。首尾查询都应命中 `[1]`，版本保持 1。
-2. 第二条在独立工程调用 `workflow.run`，分别用原始输入和合法的 `100e-2` 做对照。后者应成功删除区域 1，再查为空，版本变为 2。Wasm、Wasm-GC 和 JS 都应通过，退出码 **0**。验证已发布的库可在此仓库运行 `python scripts/check_registry_consumer.py --version 0.3.0`。
+2. 第二条在独立工程调用 `workflow.run`，分别用原始输入和合法的 `100e-2` 做对照。后者应成功删除区域 1，再查为空，版本变为 2。Wasm、Wasm-GC 和 JS 都应通过，退出码 **0**。验证已发布的库可在此仓库运行 `python scripts/check_registry_consumer.py --version 0.4.1`。
 
 ## 离线命令行
 
@@ -34,7 +34,7 @@ python scripts/check_consumer.py
 
 ## 在提交改动前看清影响
 
-把一个配送区拆成两个，旧区域里的内院仍须排除，共享边上的订单只能派给一个区。下面的示例先预览受影响的点，再提交编辑、分配订单、从路线中扣掉内院，最后导出可重新打开的快照。请在源码根目录使用 MoonBit 0.10.21 或 1.0.0-rc2 和 Node.js 运行。
+把一个配送区拆成两个，旧区域里的内院仍须排除，共享边上的订单只能派给一个区。下面的示例先预览受影响的点，再提交编辑、分配订单、从路线中扣掉内院，最后导出可重新打开的快照。请在源码根目录使用 MoonBit 1.0.0-rc3+59b6157b9 和 Node.js 运行。
 
 ```sh
 node scripts/query_geojson.mjs testdata/service-change.json work/areas.json

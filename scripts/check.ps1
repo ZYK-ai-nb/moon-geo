@@ -9,16 +9,18 @@ try {
         @{ Name='version'; Program='moon'; Arguments=@('version','--all') },
         @{ Name='identity'; Program='python'; Arguments=@('scripts/check_identity.py') },
         @{ Name='oracle'; Program='python'; Arguments=@('scripts/generate_oracle.py','--check') },
-        @{ Name='check-all'; Program='moon'; Arguments=@('check','--target','all','--deny-warn') },
         @{ Name='format'; Program='moon'; Arguments=@('fmt','--check') },
         @{ Name='interface'; Program='moon'; Arguments=@('info') }
     )
-    foreach ($backend in @('wasm','wasm-gc','js')) {
-        $checks += @{ Name="build-$backend"; Program='moon'; Arguments=@('build','--target',$backend,'--deny-warn') }
-        $checks += @{ Name="test-$backend"; Program='moon'; Arguments=@('test','--target',$backend,'--deny-warn') }
-    }
-    if ($IncludeNative) {
-        $checks += @{ Name='test-native'; Program='moon'; Arguments=@('test','--target','native','--deny-warn') }
+    $backends = @('wasm','wasm-gc','js')
+    if ($IncludeNative) { $backends += 'native' }
+    foreach ($mode in @('debug','release')) {
+        $checks += @{ Name="check-all-$mode"; Program='moon'; Arguments=@('check','--target','all','--deny-warn',"--$mode") }
+        foreach ($backend in $backends) {
+            foreach ($action in @('build','test')) {
+                $checks += @{ Name="$action-$backend-$mode"; Program='moon'; Arguments=@($action,'--target',$backend,'--deny-warn',"--$mode") }
+            }
+        }
     }
     foreach ($example in @('cmd/main','examples/predicates','examples/regions','examples/dynamic_index','examples/service_area')) {
         $checks += @{ Name=('run-' + $example.Replace('/','-')); Program='moon'; Arguments=@('run',$example,'--target','js') }
@@ -47,6 +49,9 @@ try {
         }
         $output | Out-File -LiteralPath (Join-Path $logDir ($check.Name + '.log')) -Encoding utf8
         $output | Write-Output
+        if ($check.Name -eq 'version' -and -not ($output -match '^moonc v1\.0\.0-rc3\+59b6157b9 ')) {
+            throw 'Expected MoonBit 1.0.0-rc3+59b6157b9.'
+        }
         $results += [pscustomobject]@{ check=$check.Name; command=($program + ' ' + ($arguments -join ' ')); exit_code=$exitCode }
         if ($exitCode -ne 0) {
             $results | ConvertTo-Json | Out-File -LiteralPath (Join-Path $logDir 'results.json') -Encoding utf8
